@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost Signal Pixelizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Brand: White Noise #FFFFFF · Gray Matter #C6C8D4 · Midnight Black #0F1225 · Screen Blue #243CCE · Neuro Red #FF373B · Electric Green #DBFF1A */
+  --bg:#0F1225; --panel:#141831; --panel2:#1A1F3B; --line:#242A48; --line2:#323A5E;
+  --text:#FFFFFF; --mute:#C6C8D4; --dim:#6B7091;
+  --accent:#DBFF1A; --red:#FF373B; --blue:#243CCE; --ink:#0F1225;
+  --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pix:"Silkscreen", var(--mono);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:12px/1.4 var(--mono);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:240px 1fr 320px;grid-template-rows:48px 1fr;height:100vh;min-height:560px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{font-family:var(--pix);font-size:18px;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.brand i{display:inline-block;width:12px;height:12px;background:var(--accent);box-shadow:12px 0 0 var(--accent),0 12px 0 var(--red),24px 12px 0 var(--blue);transform:scale(.5);transform-origin:left top;margin-right:6px}
+.tag{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+header .spacer{flex:1}
+.hint{color:var(--dim);font-size:11px}
+kbd{font:inherit;border:1px solid var(--line2);padding:0 4px;color:var(--mute)}
+
+/* side panels */
+aside{background:var(--panel);overflow:auto;min-height:0}
+aside.left{border-right:1px solid var(--line)}
+aside.right{border-left:1px solid var(--line)}
+.sec{border-bottom:1px solid var(--line);padding:14px 14px 16px}
+.sec h3{margin:0 0 12px;font:500 10px/1 var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.14em;display:flex;justify-content:space-between;align-items:center}
+.sec h3::before{content:"//";color:var(--red);margin-right:6px}
+.sec h3 span.t{flex:1}
+
+.drop{display:block;border:1px dashed var(--line2);padding:18px 12px;text-align:center;cursor:pointer;color:var(--mute);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--text);background:rgba(219,255,26,.06)}
+.drop b{display:block;color:var(--text);font-weight:500;margin-bottom:4px}
+.drop small{display:block;margin-top:6px;color:var(--dim);font-size:10px}
+.tray{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.thumb{position:relative;aspect-ratio:1;background:var(--bg);border:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.thumb canvas{width:60%;height:60%;image-rendering:pixelated}
+.thumb.on{border-color:var(--accent)}
+.thumb .x{position:absolute;top:0;right:0;width:16px;height:16px;line-height:14px;text-align:center;color:var(--dim);background:none;border:0;cursor:pointer;padding:0;display:none}
+.thumb:hover .x{display:block}
+.thumb .x:hover{color:var(--red)}
+.thumb .n{position:absolute;left:4px;bottom:2px;right:4px;font-size:9px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--dim);font-size:11px}
+
+/* controls */
+.row{margin-bottom:12px}
+.row:last-child{margin-bottom:0}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;color:var(--mute);font-size:11px}
+.lbl output{color:var(--text);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line2)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;background:var(--text);margin-top:-4px;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;background:var(--text);border:0;border-radius:0}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:focus::-webkit-slider-thumb{background:var(--accent)}
+input[type=range]:hover::-moz-range-thumb{background:var(--accent)}
+input[type=range]:disabled{opacity:.3;cursor:not-allowed}
+.seg{display:flex;border:1px solid var(--line2)}
+.seg button{flex:1;background:none;border:0;border-right:1px solid var(--line2);padding:6px 2px;cursor:pointer;color:var(--mute);font-size:10px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--accent);color:var(--ink);font-weight:700}
+.check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--mute);font-size:11px;margin-bottom:8px;user-select:none}
+.check:last-child{margin-bottom:0}
+.check input{appearance:none;-webkit-appearance:none;width:12px;height:12px;border:1px solid var(--line2);margin:0;cursor:pointer;flex:none}
+.check input:checked{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--panel)}
+.check:hover{color:var(--text)}
+.note{color:var(--dim);font-size:10px;margin-top:6px}
+
+.spec{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:11px;color:var(--mute)}
+.spec b{color:var(--text);font-weight:500}
+.reset{background:none;border:0;padding:0;color:var(--dim);font-size:10px;letter-spacing:.1em;cursor:pointer}
+.reset:hover{color:var(--accent)}
+.reset.off{color:var(--ink);background:var(--accent);padding:3px 6px}
+.std{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.std.off{color:var(--red)}
+.std b{font-weight:500}
+.palettes{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:var(--panel)}
+.pal{padding:12px 16px 14px;min-width:0}
+.pal + .pal{border-left:1px solid var(--line)}
+.pal h3{margin:0 0 10px;font:500 10px/1 var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.14em;display:flex;align-items:center;gap:6px}
+.pal h3::before{content:"//";color:var(--red)}
+.pal h3 .t{flex:1}
+.pal h3 .cur{color:var(--text);letter-spacing:.06em;text-transform:none}
+.pal h3 .cur span{color:var(--dim);margin-left:6px}
+.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.chip{background:none;border:0;padding:0;cursor:pointer;text-align:left;color:var(--dim);font-size:9px;letter-spacing:.02em;text-transform:uppercase;min-width:0}
+.chip i{display:block;height:30px;border:1px solid var(--line2);margin:0 0 6px}
+.chip span{display:block;line-height:1.25;word-spacing:100vw}
+.chips{align-items:start}
+.pal{container-type:inline-size}
+.pal h3 .t,.pal h3 .cur{white-space:nowrap}
+@container (max-width:440px){ .chip span{display:none} .chip i{margin-bottom:0} }
+@container (max-width:330px){ .pal h3 .cur span{display:none} }
+.chip:hover{color:var(--text)}
+.chip:hover i{border-color:var(--text)}
+.chip.on{color:var(--text)}
+.chip.on i{outline:2px solid var(--accent);outline-offset:2px}
+.btn{display:block;width:100%;background:var(--panel2);border:1px solid var(--line2);padding:9px 10px;cursor:pointer;text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.btn:hover{border-color:var(--text)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}
+.btn.primary:hover{background:#E6FF5C;border-color:#E6FF5C}
+.btn:not(.primary):hover{border-color:var(--accent);color:var(--accent)}
+.btn + .btn{margin-top:6px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn .k{opacity:.6;font-weight:400}
+
+/* stage */
+main{display:grid;grid-template-rows:40px minmax(0,1fr) auto;min-width:0;min-height:0}
+.toolbar{display:grid;grid-template-columns:2fr 3fr;border-bottom:1px solid var(--line)}
+.tgroup{display:flex;align-items:center;gap:6px;padding:0 12px 0 4px;min-width:0;overflow:hidden}
+.tgroup.edit{border-left:1px solid var(--line)}
+.tgroup .spacer{flex:1}
+.tgroup .tb{white-space:nowrap;flex:none}
+.tgroup .stat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tgroup .tbsep{flex:none;margin:0 2px}
+.tgroup{gap:2px}
+.tb{background:none;border:1px solid transparent;color:var(--mute);padding:4px 8px;cursor:pointer;font-size:11px;display:flex;gap:6px;align-items:center}
+.tb:hover{color:var(--text)}
+.tb.on{border-color:var(--line2);color:var(--accent);background:var(--panel2)}
+.tb.on .dot{background:var(--accent)}
+.tb .dot{width:6px;height:6px;background:var(--dim)}
+.tbsep{width:1px;height:18px;background:var(--line);margin:0 6px}
+.stat{color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
+.stage{position:relative;min-height:0;overflow:hidden;display:grid;grid-template-columns:2fr 3fr}
+.pane{position:relative;min-width:0;min-height:0}
+.pane + .pane{border-left:1px solid var(--line)}
+.phead{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden}
+.phead::before{content:"//";color:var(--red)}
+.phead em{font-style:normal;color:var(--dim);letter-spacing:.02em;text-transform:none;overflow:hidden;text-overflow:ellipsis}
+.pane.edit .phead span{color:var(--accent)}
+.pane canvas{position:absolute;left:0;right:0;bottom:0;top:30px;width:100%;height:calc(100% - 30px);touch-action:none}
+.stage .cap{position:absolute;left:12px;bottom:10px;max-width:38%;color:var(--dim);font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--accent);color:var(--ink);font-weight:500;padding:8px 14px;font-size:11px;opacity:0;transition:all .2s;pointer-events:none;z-index:9;max-width:80vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:980px){
+  .app{grid-template-columns:1fr;grid-template-rows:48px auto 70vh auto;height:auto}
+  aside.left{border-right:0;border-bottom:1px solid var(--line)}
+  main{grid-row:3}
+  aside.right{grid-row:4;border-left:0}
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><i></i>LOST SIGNAL PIXELIZER</div>
+    <div class="tag">Vector → 8-bit icon converter</div>
+    <div class="spacer"></div>
+    <div class="hint"><kbd>⌘V</kbd> paste SVG &nbsp; <kbd>V</kbd> select &nbsp; <kbd>B</kbd> pen &nbsp; <kbd>E</kbd> erase &nbsp; <kbd>G</kbd> grid &nbsp; <kbd>O</kbd> source &nbsp; <kbd>⌘Z</kbd> undo</div>
+  </header>
+
+  <aside class="left">
+    <div class="sec">
+      <h3><span class="t">Source</span></h3>
+      <label class="drop" id="drop">
+        <b>Drop SVG / .ai files</b>
+        or click to browse
+        <small>Multiple files OK · or paste SVG code</small>
+        <input type="file" id="file" accept=".svg,.ai,.pdf,image/svg+xml,application/pdf" multiple hidden>
+      </label>
+    </div>
+    <div class="sec">
+      <h3><span class="t">Icons</span><span id="count" style="color:var(--dim)">0</span></h3>
+      <div class="tray" id="tray"></div>
+      <div class="empty" id="trayEmpty" hidden>No icons loaded.</div>
+    </div>
+    <div class="sec">
+      <div class="note" style="margin:0">Settings apply to every icon, so the whole set stays consistent. Icons and pixel edits are saved in this browser.</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <div class="tgroup">
+        <button class="tb on" id="tGrid" title="Grid (G)"><span class="dot"></span>Grid</button>
+        <button class="tb" id="tGhost" title="Show source on Auto (O)"><span class="dot"></span>Source</button>
+      </div>
+      <div class="tgroup edit">
+        <button class="tb" id="tSelect" title="Select & move (V)"><span class="dot"></span>Select</button>
+        <button class="tb" id="tPen" title="Pen (B)"><span class="dot"></span>Pen</button>
+        <button class="tb" id="tErase" title="Erase (E)"><span class="dot"></span>Erase</button>
+        <div class="tbsep"></div>
+        <button class="tb" id="tUndo" title="Undo (⌘Z)">Undo</button>
+        <button class="tb" id="tClear" title="Clear all pixel edits on this icon">Clear</button>
+        <div class="spacer"></div>
+        <span class="stat" id="stat"></span>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="pane"><div class="phead"><span>Auto</span><em>converted from source</em></div><canvas id="autoView"></canvas></div>
+      <div class="pane edit"><div class="phead"><span>Editor</span><em id="editHint"></em></div><canvas id="view"></canvas></div>
+      <div class="cap" id="cap"></div>
+    </div>
+    <div class="palettes">
+      <div class="pal"><h3><span class="t">Background</span><span class="cur" id="bgname"></span></h3><div class="chips" id="bgChips"></div></div>
+      <div class="pal"><h3><span class="t">Icon color</span><span class="cur" id="swname"></span></h3><div class="chips" id="swatches"></div></div>
+    </div>
+  </main>
+
+  <aside class="right" id="controls">
+    <div class="sec">
+      <h3><span class="t">Pixels</span><button class="reset" id="bReset" title="Restore the team standard: Regular · 25% · 0 px">RESET</button></h3>
+      <div class="row">
+        <div class="lbl"><span>Weight</span></div>
+        <div class="seg" data-k="weight"><button data-v="thin">Thin</button><button data-v="normal">Regular</button><button data-v="bold">Bold</button></div>
+        <div class="note">Thin traces strokes to a 1px line. Solid shapes stay solid.</div>
+      </div>
+      <div class="row">
+        <div class="lbl"><span>Threshold</span><output id="o-threshold"></output></div>
+        <input type="range" data-k="threshold" min="5" max="95" step="1">
+        <div class="note">Lower switches on pixels the artwork only partly covers. Higher keeps only solidly covered ones.</div>
+      </div>
+      <div class="row">
+        <div class="lbl"><span>Padding</span><output id="o-pad"></output></div>
+        <input type="range" data-k="pad" min="0" max="12" step="1">
+        <div class="note">Empty pixels kept around the icon on each side.</div>
+      </div>
+      <div class="note std" id="stdNote"></div>
+    </div>
+    <div class="sec">
+      <h3><span class="t">Export</span></h3>
+      <div class="row spec"><span>Artboard</span><b id="specSize"></b><span>Pixel</span><b>1 × 1 px, on the pixel grid</b></div>
+      <div class="row"><label class="check"><input type="checkbox" data-k="currentColor">Use currentColor in SVG (for code)</label></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="bSvg">Export SVG <span class="k">.svg</span></button>
+        <button class="btn" id="bAi">Export Illustrator <span class="k">.ai</span></button>
+        <button class="btn" id="bCopy">Copy SVG code</button>
+        <button class="btn" id="bAll">Export all icons <span class="k">.zip</span></button>
+        <div class="note" id="aiNote">.ai files open in Illustrator as editable vector paths.</div>
+      </div>
+    </div>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   STATE
+   ========================================================================= */
+// The library uses one grid size: every exported pixel is exactly 1px on a GRID×GRID artboard.
+const GRID = 50;
+// Team standard: every visit opens with these, so icons stay consistent across designers.
+const TEAM = { weight:'normal', threshold:25, pad:0 };
+const DEFAULTS = Object.assign({ theme:'white', color:'#0F1225', currentColor:false }, TEAM);
+let S = Object.assign({}, DEFAULTS);
+try{
+  const saved = JSON.parse(localStorage.getItem('pixelizer.settings')||'null');
+  if(saved) for(const k in DEFAULTS) if(k in saved && !(k in TEAM)) S[k] = saved[k];   // only view preferences carry over
+}catch(e){}
+if(!['thin','normal','bold'].includes(S.weight)) S.weight = 'normal';
+S.pad = Math.max(0, Math.min(12, +S.pad||0));
+S.grid = GRID;
+function persist(){ try{ const o={}; for(const k in DEFAULTS) o[k]=S[k]; localStorage.setItem('pixelizer.settings', JSON.stringify(o)); }catch(e){} }
+
+const PALETTE = [
+  {name:'White Noise',    hex:'#FFFFFF'},
+  {name:'Gray Matter',    hex:'#C6C8D4'},
+  {name:'Midnight Black', hex:'#0F1225'},
+  {name:'Screen Blue',    hex:'#243CCE'},
+  {name:'Neuro Red',      hex:'#FF373B'},
+  {name:'Electric Green', hex:'#DBFF1A'},
+];
+const THEMES = {
+  midnight:{name:'Midnight Black', bg:'#0F1225', fg:'#FFFFFF', grid:'rgba(255,255,255,.08)', mark:'#DBFF1A'},
+  white:   {name:'White Noise',    bg:'#FFFFFF', fg:'#0F1225', grid:'rgba(15,18,37,.08)',   mark:'#FF373B'},
+  gray:    {name:'Gray Matter',    bg:'#C6C8D4', fg:'#0F1225', grid:'rgba(15,18,37,.10)',   mark:'#FF373B'},
+  blue:    {name:'Screen Blue',    bg:'#243CCE', fg:'#FFFFFF', grid:'rgba(255,255,255,.12)', mark:'#DBFF1A'},
+  red:     {name:'Neuro Red',      bg:'#FF373B', fg:'#0F1225', grid:'rgba(15,18,37,.12)',   mark:'#DBFF1A'},
+  green:   {name:'Electric Green', bg:'#DBFF1A', fg:'#0F1225', grid:'rgba(15,18,37,.10)',   mark:'#FF373B'},
+};
+if(!THEMES[S.theme]) S.theme = 'midnight';
+if(!PALETTE.some(p=>p.hex===S.color)) S.color = '#0F1225';
+
+let icons = [];       // {id,name,kind,text|bytes,m:{...},edits:{[grid]:Map},undo:{[grid]:[]}}
+let current = null;
+let tool = 'pen';     // 'select' | 'pen' | 'erase'
+let sel = null;       // selection rect in cells {x0,y0,x1,y1} inclusive
+let drag = null;      // active pointer gesture in the editor
+let showGrid = true, showGhost = false;
+let nextId = 1;
+
+/* =========================================================================
+   UTIL
+   ========================================================================= */
+const $ = s => document.querySelector(s);
+const toastEl = $('#toast'); let toastT;
+function toast(msg, ms=2600){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove('show'), ms); }
+const f3 = n => { const r = Math.round(n*1000)/1000; return (Object.is(r,-0)?0:r).toString(); };
+const baseName = n => n.replace(/\.(svg|ai|pdf)$/i,'').replace(/[^\w\-]+/g,'-').replace(/^-+|-+$/g,'') || 'icon';
+
+/* =========================================================================
+   SOURCE → MASTER RASTER (1024px on long side) + ink map + summed-area table
+   ========================================================================= */
+const MASTER = 1024;
+const shadowHost = document.createElement('div');
+shadowHost.style.cssText = 'position:absolute;left:-99999px;top:0;width:10px;height:10px;overflow:hidden;visibility:hidden';
+document.body.appendChild(shadowHost);
+const shadow = shadowHost.attachShadow({mode:'open'});
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+// Parse strictly first; if that fails, repair common export problems; finally fall back to the lenient HTML parser.
+function parseSvgText(text){
+  text = String(text).replace(/^﻿/, '');
+  const tryXml = t=>{
+    const d = new DOMParser().parseFromString(t, 'image/svg+xml'), r = d.documentElement;
+    return (!d.querySelector('parsererror') && r && r.localName==='svg' && r.namespaceURI===SVGNS) ? r : null;
+  };
+  let r = tryXml(text); if(r) return r;
+  let t = text.replace(/&(?!#?[\w]+;)/g, '&amp;');                      // bare ampersands (often from layer names)
+  const used = new Set([...t.matchAll(/[\s<]([A-Za-z_][\w.-]*):[A-Za-z_][\w.-]*\s*=?/g)].map(x=>x[1]));
+  t = t.replace(/<svg\b([^>]*?)(\/?)>/i, (m, attrs, close)=>{
+    let a = attrs;
+    if(!/\sxmlns\s*=/.test(' '+a)) a += ` xmlns="${SVGNS}"`;           // missing default namespace
+    used.forEach(p=>{                                                    // undeclared prefixes (xlink:, sketch:, serif: …)
+      if(p==='xml' || p==='xmlns' || new RegExp('xmlns:'+p.replace(/[.-]/g,'\\$&')+'\\s*=').test(t)) return;
+      a += ` xmlns:${p}="${p==='xlink' ? 'http://www.w3.org/1999/xlink' : 'urn:pixelizer:'+p}"`;
+    });
+    return '<svg'+a+close+'>';
+  });
+  r = tryXml(t); if(r) return r;
+  const h = new DOMParser().parseFromString(text, 'text/html').querySelector('svg');
+  if(h){
+    // strip junk attributes the lenient parser kept, so the result serialises as valid XML
+    [h, ...h.querySelectorAll('*')].forEach(el=>[...el.attributes].forEach(at=>{ if(!/^[A-Za-z_][\w.:-]*$/.test(at.name)) el.removeAttribute(at.name); }));
+    return h;
+  }
+  throw new Error('Couldn’t read this file as SVG. Try re-exporting it (Illustrator: File → Export → Export As → SVG).');
+}
+
+function prepSvg(text, strokeMul){
+  const root = parseSvgText(text);
+  // Elements that can't be rasterised safely (and aren't icon artwork)
+  [...root.querySelectorAll('*')].filter(e=>/^(foreignobject|script|iframe)$/i.test(e.localName)).forEach(e=>e.remove());
+  let vx=0, vy=0, vw, vh;
+  const vb = root.getAttribute('viewBox');
+  if(vb){ [vx,vy,vw,vh] = vb.trim().split(/[\s,]+/).map(Number); }
+  if(!(vw>0 && vh>0)){
+    vw = parseFloat(root.getAttribute('width'))||24; vh = parseFloat(root.getAttribute('height'))||24;
+    root.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+  }
+  const k = MASTER/Math.max(vw,vh);
+  const W = Math.max(1,Math.round(vw*k)), H = Math.max(1,Math.round(vh*k));
+  root.setAttribute('width', W); root.setAttribute('height', H);
+  // Mount in an isolated shadow root so computed styles (incl. <style> + classes) resolve.
+  const live = document.importNode(root, true);
+  shadow.innerHTML = ''; shadow.appendChild(live);
+  let hasStroke = false;
+  const SHAPES = new Set(['path','line','polyline','polygon','rect','circle','ellipse','text','use']);
+  live.querySelectorAll('*').forEach(el=>{
+    if(!SHAPES.has(el.localName)) return;
+    const cs = getComputedStyle(el);
+    if(cs.stroke && cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0){
+      hasStroke = true;
+      if(strokeMul !== 1) el.style.strokeWidth = (parseFloat(cs.strokeWidth)*strokeMul) + 'px';
+    }
+  });
+  const out = new XMLSerializer().serializeToString(live);
+  shadow.innerHTML = '';
+  return {svg:out, W, H, hasStroke};
+}
+
+async function renderSvgMaster(text, strokeMul){
+  const p = prepSvg(text, strokeMul);
+  const url = URL.createObjectURL(new Blob([p.svg], {type:'image/svg+xml'}));
+  try{
+    const img = new Image(); img.src = url;
+    try{ await img.decode(); }
+    catch(e){ throw new Error('The browser couldn’t render this SVG. Try re-exporting it, or paste the SVG code with ⌘V.'); }
+    const c = document.createElement('canvas'); c.width = p.W; c.height = p.H;
+    c.getContext('2d').drawImage(img, 0, 0, p.W, p.H);
+    return {canvas:c, hasStroke:p.hasStroke};
+  } finally { URL.revokeObjectURL(url); }
+}
+
+let pdfjsReady = null;
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('Could not load '+src)); document.head.appendChild(s); }); }
+function loadPdfJs(){
+  if(!pdfjsReady){
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    // Loading the worker script on the main thread lets pdf.js run without a cross-origin Worker.
+    pdfjsReady = loadScript(base+'pdf.worker.min.js').then(()=>loadScript(base+'pdf.min.js')).then(()=>{
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.js';
+      return window.pdfjsLib;
+    });
+    pdfjsReady.catch(()=>{ pdfjsReady = null; });
+  }
+  return pdfjsReady;
+}
+async function renderAiMaster(icon){
+  if(!icon.page){
+    const lib = await loadPdfJs();
+    let pdf;
+    try{ pdf = await lib.getDocument({data: icon.bytes.slice(0)}).promise; }
+    catch(e){ throw new Error('This .ai has no PDF-compatible data. In Illustrator, re-save with “Create PDF Compatible File” checked, or export as SVG.'); }
+    icon.page = await pdf.getPage(1);
+  }
+  const vp1 = icon.page.getViewport({scale:1});
+  const k = MASTER/Math.max(vp1.width, vp1.height);
+  const vp = icon.page.getViewport({scale:k});
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  await icon.page.render({canvasContext:c.getContext('2d'), viewport:vp, background:'rgba(0,0,0,0)'}).promise;
+  return {canvas:c, hasStroke:false};
+}
+
+async function ensureMaster(icon){
+  const strokeMul = 1;
+  const key = icon.kind;
+  if(icon.m && icon.m.key === key) return;
+  if(icon.pending && icon.pendingKey === key) return icon.pending;
+  icon.pendingKey = key;
+  icon.pending = (async()=>{
+    const r = icon.kind==='svg' ? await renderSvgMaster(icon.text, strokeMul) : await renderAiMaster(icon);
+    const c = r.canvas, W = c.width, H = c.height;
+    const data = c.getContext('2d').getImageData(0,0,W,H).data;
+    // Ink detection: alpha for transparent artwork; darkness when the art sits on an opaque background.
+    let opaque = 0; for(let i=3;i<data.length;i+=4*7) if(data[i]>250) opaque++;
+    const mode = opaque/(data.length/28) > 0.9 ? 'dark' : 'alpha';
+    const ink = new Float32Array(W*H);
+    let minX=W, minY=H, maxX=-1, maxY=-1;
+    for(let i=0,p=0;p<W*H;p++,i+=4){
+      const a = data[i+3]/255;
+      let v = a;
+      if(mode === 'dark'){ const lum = (0.2126*data[i]+0.7152*data[i+1]+0.0722*data[i+2])/255; v = a*(1-lum); }
+      ink[p] = v;
+      if(v > 0.1){ const x=p%W, y=(p/W)|0; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }
+    }
+    const sat = new Float64Array((W+1)*(H+1));
+    for(let y=0;y<H;y++){ let row=0; for(let x=0;x<W;x++){ row += ink[y*W+x]; sat[(y+1)*(W+1)+x+1] = sat[y*(W+1)+x+1] + row; } }
+    // Tinted ghost for the "source" overlay
+    const g = document.createElement('canvas'); g.width=W; g.height=H; const gx=g.getContext('2d');
+    const id = gx.createImageData(W,H);
+    for(let p=0;p<W*H;p++){ id.data[p*4+3]=Math.round(ink[p]*255); }
+    gx.putImageData(id,0,0);
+    icon.m = {key, W, H, sat, ghost:g, mode, hasStroke:r.hasStroke,
+      bbox: maxX>=0 ? {x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1} : null};
+  })();
+  try{ await icon.pending; } finally { icon.pending = null; }
+}
+
+/* =========================================================================
+   SAMPLING + PIXEL PIPELINE
+   ========================================================================= */
+function mapping(icon){
+  // Fit the source artboard inside the padded grid, centred. Artboard (not trimmed art) keeps optical sizes consistent across the set.
+  const {W,H} = icon.m, G = S.grid;
+  const avail = Math.max(1, G - 2*S.pad);
+  const k = avail / Math.max(W, H);                        // cells per master px
+  return {sx:0, sy:0, sw:W, sh:H, k, ox:(G - W*k)/2, oy:(G - H*k)/2};
+}
+
+function coverage(icon){
+  const G = S.grid, {W,H,sat} = icon.m, mp = mapping(icon);
+  const cov = new Float32Array(G*G), inv = 1/mp.k, area = inv*inv;
+  const rs = (x0,y0,x1,y1)=>{
+    x0=Math.max(0,Math.min(W,Math.round(x0))); x1=Math.max(0,Math.min(W,Math.round(x1)));
+    y0=Math.max(0,Math.min(H,Math.round(y0))); y1=Math.max(0,Math.min(H,Math.round(y1)));
+    if(x1<=x0||y1<=y0) return 0;
+    const w=W+1; return sat[y1*w+x1]-sat[y0*w+x1]-sat[y1*w+x0]+sat[y0*w+x0];
+  };
+  for(let cy=0;cy<G;cy++) for(let cx=0;cx<G;cx++){
+    const x0 = mp.sx + (cx-mp.ox)*inv, y0 = mp.sy + (cy-mp.oy)*inv;
+    // clip to the source region so trimmed artwork doesn't pull in neighbours
+    const cx0=Math.max(x0,mp.sx), cy0=Math.max(y0,mp.sy), cx1=Math.min(x0+inv,mp.sx+mp.sw), cy1=Math.min(y0+inv,mp.sy+mp.sh);
+    cov[cy*G+cx] = cx1>cx0&&cy1>cy0 ? Math.min(1, rs(cx0,cy0,cx1,cy1)/area) : 0;
+  }
+  return cov;
+}
+
+
+function zhangSuen(m, G){
+  const a = m.slice(); let changed = true;
+  const at = (x,y)=> (x<0||y<0||x>=G||y>=G) ? 0 : a[y*G+x];
+  while(changed){
+    changed = false;
+    for(let pass=0;pass<2;pass++){
+      const del = [];
+      for(let y=0;y<G;y++) for(let x=0;x<G;x++){
+        if(!a[y*G+x]) continue;
+        const p2=at(x,y-1),p3=at(x+1,y-1),p4=at(x+1,y),p5=at(x+1,y+1),p6=at(x,y+1),p7=at(x-1,y+1),p8=at(x-1,y),p9=at(x-1,y-1);
+        const B=p2+p3+p4+p5+p6+p7+p8+p9; if(B<2||B>6) continue;
+        const seq=[p2,p3,p4,p5,p6,p7,p8,p9,p2]; let A=0; for(let i=0;i<8;i++) if(!seq[i]&&seq[i+1]) A++;
+        if(A!==1) continue;
+        if(pass===0){ if(p2*p4*p6) continue; if(p4*p6*p8) continue; }
+        else { if(p2*p4*p8) continue; if(p2*p6*p8) continue; }
+        del.push(y*G+x);
+      }
+      if(del.length){ changed = true; del.forEach(i=>a[i]=0); }
+    }
+  }
+  // remove redundant staircase corners so lines read as clean 1px pixel lines
+  for(let y=0;y<G;y++) for(let x=0;x<G;x++){
+    if(!a[y*G+x]) continue;
+    const n=at(x,y-1),e=at(x+1,y),s=at(x,y+1),w=at(x-1,y);
+    const corner = (n&&e&&!at(x-1,y+1)&&!s&&!w&&!at(x+1,y-1)) || (e&&s&&!at(x-1,y-1)&&!n&&!w&&!at(x+1,y+1)) ||
+                   (s&&w&&!at(x+1,y-1)&&!n&&!e&&!at(x-1,y+1)) || (w&&n&&!at(x+1,y+1)&&!s&&!e&&!at(x-1,y-1));
+    if(corner){ a[y*G+x]=0; }
+  }
+  return a;
+}
+
+function baseMask(icon){
+  const G = S.grid, cov = coverage(icon), N = G*G, t = S.threshold/100;
+  let m = new Uint8Array(N);
+  for(let i=0;i<N;i++) m[i] = cov[i] >= t ? 1 : 0;
+  const at = (a,x,y)=> (x<0||y<0||x>=G||y>=G) ? 0 : a[y*G+x];
+  if(S.weight === 'bold'){
+    const o = m.slice(); for(let y=0;y<G;y++) for(let x=0;x<G;x++) if(!o[y*G+x] && (at(o,x-1,y)||at(o,x+1,y)||at(o,x,y-1)||at(o,x,y+1))) m[y*G+x]=1;
+  } else if(S.weight === 'thin'){
+    // Thin strokes to 1px, but keep genuinely solid areas (fills) intact.
+    const erode = a=>{ const o=a.slice(); for(let y=0;y<G;y++) for(let x=0;x<G;x++) if(a[y*G+x] && !(at(a,x-1,y)&&at(a,x+1,y)&&at(a,x,y-1)&&at(a,x,y+1)&&at(a,x-1,y-1)&&at(a,x+1,y-1)&&at(a,x-1,y+1)&&at(a,x+1,y+1))) o[y*G+x]=0; return o; };
+    const dilate = a=>{ const o=a.slice(); for(let y=0;y<G;y++) for(let x=0;x<G;x++) if(!a[y*G+x]){ for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) if(at(a,x+dx,y+dy)){ o[y*G+x]=1; dy=dx=2; } } return o; };
+    const core = dilate(dilate(erode(erode(m))));
+    const thin = zhangSuen(m, G);
+    for(let i=0;i<N;i++) thin[i] = thin[i] || (core[i] && m[i]) ? 1 : 0;
+    m = thin;
+  }
+  // Always remove isolated stray pixels
+  const o = m.slice();
+  for(let y=0;y<G;y++) for(let x=0;x<G;x++){
+    if(!o[y*G+x]) continue; let n=0;
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) if((dx||dy) && at(o,x+dx,y+dy)) n++;
+    if(!n) m[y*G+x]=0;
+  }
+  return m;
+}
+
+// Edits belong to one grid size + padding (both move the artwork), keyed "grid:pad".
+const editKey = ()=> GRID+':'+S.pad;
+function editsFor(icon){ const k=editKey(); return icon.edits[k] || (icon.edits[k] = new Map()); }
+function otherPadEdits(icon){ return Object.entries(icon.edits).filter(([k,m])=>m.size && k.startsWith(GRID+':') && k!==editKey()).map(([k])=>+k.split(':')[1]); }
+function finalMask(icon){
+  const base = baseMask(icon), m = base.slice(), G=S.grid;
+  editsFor(icon).forEach((v,i)=>{ if(i<G*G) m[i]=v; });
+  return {base, m};
+}
+
+/* =========================================================================
+   VECTOR GEOMETRY  (ops in grid units: ['M',x,y] ['L',x,y] ['C',..6] ['Z'])
+   ========================================================================= */
+function traceContours(m, G){
+  const on = (x,y)=> x>=0&&y>=0&&x<G&&y<G&&m[y*G+x];
+  const out = new Map(); const edges = [];
+  const add = (x1,y1,x2,y2)=>{ const e={x1,y1,x2,y2,dx:x2-x1,dy:y2-y1,used:false}; edges.push(e); const k=x1+','+y1; (out.get(k)||out.set(k,[]).get(k)).push(e); };
+  for(let y=0;y<G;y++) for(let x=0;x<G;x++){
+    if(!on(x,y)) continue;
+    if(!on(x,y-1)) add(x,y,x+1,y);
+    if(!on(x+1,y)) add(x+1,y,x+1,y+1);
+    if(!on(x,y+1)) add(x+1,y+1,x,y+1);
+    if(!on(x-1,y)) add(x,y+1,x,y);
+  }
+  const next = e=>{
+    const c = out.get(e.x2+','+e.y2); if(c.length===1) return c[0];
+    let best=null, bs=-9;
+    for(const n of c){ const cr = e.dx*n.dy - e.dy*n.dx; const sc = cr>0?2:(cr===0?1:0); if(sc>bs){bs=sc;best=n;} }
+    return best;
+  };
+  const ops = [];
+  for(const e0 of edges){
+    if(e0.used) continue;
+    const pts = []; let e = e0;
+    do{ e.used = true; pts.push([e.x1,e.y1,e.dx,e.dy]); e = next(e); } while(e !== e0);
+    // drop collinear vertices
+    const keep = pts.filter((p,i)=>{ const q = pts[(i-1+pts.length)%pts.length]; return !(q[2]===p[2]&&q[3]===p[3]); });
+    keep.forEach((p,i)=> ops.push([i?'L':'M', p[0], p[1]]));
+    ops.push(['Z']);
+  }
+  return ops;
+}
+function buildOps(m, G){ return traceContours(m, G); }
+function opsToD(ops, k=1){
+  let d='';
+  for(const op of ops){
+    if(op[0]==='Z'){ d+='Z'; continue; }
+    d += op[0] + op.slice(1).map(v=>f3(v*k)).join(' ');
+  }
+  return d;
+}
+
+/* =========================================================================
+   EXPORT: SVG, .ai (PDF-based), ZIP
+   ========================================================================= */
+function exportSvg(icon){
+  const G=S.grid, {m} = finalMask(icon), ops = buildOps(m,G), size=G;
+  const fill = S.currentColor ? 'currentColor' : S.color;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">\n  <path fill="${fill}" d="${opsToD(ops)}"/>\n</svg>\n`;
+}
+function hexRgb(h){ h=h.replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join(''); const n=parseInt(h,16)||0; return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]; }
+function exportAi(icon){
+  // Illustrator opens PDF-structured .ai files natively as fully editable vector paths.
+  const G=S.grid, {m} = finalMask(icon), ops = buildOps(m,G), size=G, k=1;
+  const n = v=>f3(v);
+  const X = v=>n(v*k), Y = v=>n(size - v*k);
+  let cs = '';
+  const [r,g,b] = hexRgb(S.currentColor ? '#000000' : S.color);
+  cs += `${n(r)} ${n(g)} ${n(b)} rg\n`;
+  for(const op of ops){
+    if(op[0]==='M') cs += `${X(op[1])} ${Y(op[2])} m\n`;
+    else if(op[0]==='L') cs += `${X(op[1])} ${Y(op[2])} l\n`;
+    else if(op[0]==='C') cs += `${X(op[1])} ${Y(op[2])} ${X(op[3])} ${Y(op[4])} ${X(op[5])} ${Y(op[6])} c\n`;
+    else cs += 'h\n';
+  }
+  cs += 'f\n';
+  const objs = [
+    `<< /Type /Catalog /Pages 2 0 R >>`,
+    `<< /Type /Pages /Kids [3 0 R] /Count 1 >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size} ${size}] /ArtBox [0 0 ${size} ${size}] /TrimBox [0 0 ${size} ${size}] /Resources << >> /Contents 4 0 R >>`,
+    `<< /Length ${cs.length} >>\nstream\n${cs}endstream`,
+    `<< /Title (${baseName(icon.name)}) /Creator (Lost Signal Pixelizer) /Producer (Lost Signal Pixelizer) >>`
+  ];
+  let pdf = '%PDF-1.4\n%âãÏÓ\n'; const offs = [];
+  objs.forEach((o,i)=>{ offs.push(pdf.length); pdf += `${i+1} 0 obj\n${o}\nendobj\n`; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length+1}\n0000000000 65535 f \n` + offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  pdf += `trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes = new Uint8Array(pdf.length); for(let i=0;i<pdf.length;i++) bytes[i] = pdf.charCodeAt(i)&255;
+  return bytes;
+}
+const CRC = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c = CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(files){ // [{name, data:Uint8Array}] — stored (no compression)
+  const enc = new TextEncoder(), chunks=[], central=[]; let off=0;
+  for(const f of files){
+    const name = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(8,0,true); h.setUint16(10,0,true); h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true); h.setUint32(18,sz,true); h.setUint32(22,sz,true); h.setUint16(26,name.length,true);
+    chunks.push(new Uint8Array(h.buffer), name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true); c.setUint32(20,sz,true); c.setUint32(24,sz,true); c.setUint16(28,name.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + sz;
+  }
+  const csz = central.reduce((a,b)=>a+b.length,0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csz,true); e.setUint32(16,off,true);
+  return new Blob([...chunks, ...central, new Uint8Array(e.buffer)], {type:'application/zip'});
+}
+
+// Downloads: inside Claude the page asks the host to save; standalone it uses a normal download link.
+const dlPromise = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(()=>null) : Promise.resolve(null);
+async function saveFile(name, data){
+  const dl = await dlPromise;
+  if(dl){
+    try{ await dl.save({filename:name, data}); toast('Saved '+name); }
+    catch(e){
+      const code = e && e.code;
+      if(code==='declined') toast('Download cancelled');
+      else if(code==='rate_limited') toast('A save prompt is already open');
+      else toast('Download unavailable here — use Copy SVG instead');
+    }
+    return;
+  }
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast('Saved '+name);
+}
+async function saveAi(icon){
+  const name = baseName(icon.name)+'.ai', bytes = exportAi(icon);
+  const dl = await dlPromise;
+  if(dl) return saveFile(baseName(icon.name)+'-ai.zip', makeZip([{name, data:bytes}]));  // host only allows common extensions
+  return saveFile(name, bytes);
+}
+
+/* =========================================================================
+   LOADING ICONS
+   ========================================================================= */
+async function addFiles(fileList){
+  const list = [...fileList]; let added = 0, firstNew = null;
+  for(const f of list){
+    const ext = (f.name.split('.').pop()||'').toLowerCase();
+    try{
+      if(ext==='svg' || f.type==='image/svg+xml'){
+        const ic = await addIcon({name:f.name, kind:'svg', text:await f.text()}); firstNew = firstNew||ic; added++;
+      } else if(ext==='ai' || ext==='pdf'){
+        const ic = await addIcon({name:f.name, kind:'ai', bytes:new Uint8Array(await f.arrayBuffer())}); firstNew = firstNew||ic; added++;
+      } else toast(`Skipped ${f.name} — use .svg or .ai`);
+    }catch(e){ toast(`${f.name}: ${e.message}`, 5000); }
+  }
+  if(firstNew) select(firstNew);
+  if(added>1) toast(`Loaded ${added} icons`);
+}
+async function addIcon(o, restoring){
+  const icon = Object.assign({id:nextId++, edits:{}, undo:{}}, o);
+  nextId = Math.max(nextId, icon.id+1);
+  await ensureMaster(icon);   // throws on bad files so they never enter the tray
+  icons.push(icon);
+  if(!restoring){ renderTray(); store.save(icon); }
+  if(!icon.m.bbox && !restoring) toast(`${icon.name}: loaded, but no visible artwork was found in it.`, 5000);
+  return icon;
+}
+
+/* Icons + pixel edits are kept in this browser (IndexedDB) so a refresh or update doesn't lose work. */
+const store = (()=>{
+  let dbp = null;
+  function open(){
+    if(!dbp) dbp = new Promise((res,rej)=>{
+      const r = indexedDB.open('pixelizer', 1);
+      r.onupgradeneeded = ()=> r.result.createObjectStore('icons', {keyPath:'id'});
+      r.onsuccess = ()=> res(r.result); r.onerror = ()=> rej(r.error);
+    });
+    return dbp;
+  }
+  async function run(mode, fn){
+    const db = await open();
+    return new Promise((res,rej)=>{ const t = db.transaction('icons', mode), req = fn(t.objectStore('icons')); t.oncomplete = ()=>res(req && req.result); t.onerror = ()=>rej(t.error); });
+  }
+  const timers = {};
+  return {
+    save(icon){
+      clearTimeout(timers[icon.id]);
+      timers[icon.id] = setTimeout(()=>{
+        const rec = {id:icon.id, name:icon.name, kind:icon.kind, text:icon.text, bytes:icon.bytes,
+          edits:Object.fromEntries(Object.entries(icon.edits).map(([k,m])=>[k,[...m]]))};
+        run('readwrite', s=>s.put(rec)).catch(()=>{});
+      }, 250);
+    },
+    remove(icon){ clearTimeout(timers[icon.id]); run('readwrite', s=>s.delete(icon.id)).catch(()=>{}); },
+    async load(){ try{ return (await run('readonly', s=>s.getAll())) || []; }catch(e){ return []; } }
+  };
+})();
+function select(icon){ current = icon; sel = null; drag = null; try{ localStorage.setItem('pixelizer.current', icon ? icon.id : ''); }catch(e){} renderAll(); }
+function removeIcon(icon){
+  icons = icons.filter(i=>i!==icon); store.remove(icon);
+  if(current===icon) current = icons[icons.length-1] || null;
+  renderAll();
+}
+
+/* =========================================================================
+   RENDERING
+   ========================================================================= */
+const view = $('#view'), vctx = view.getContext('2d');
+const autoView = $('#autoView'), actx = autoView.getContext('2d');
+let layout = null, hoverCell = -1;
+
+function fitCanvas(c){
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio||1;
+  const w = Math.max(1,Math.round(r.width*dpr)), h = Math.max(1,Math.round(r.height*dpr));
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  return {w,h,dpr};
+}
+
+let cache = null; // {base, m, basePath, path}
+function compute(){
+  if(!current || !current.m){ cache = null; return; }
+  const G=S.grid, {base,m} = finalMask(current);
+  const shown = (drag && drag.preview) ? drag.preview : m;
+  cache = {base, m:shown, basePath:new Path2D(opsToD(buildOps(base,G))), path:new Path2D(opsToD(buildOps(shown,G)))};
+}
+
+// The chosen icon colour, unless it's identical to the background — then fall back to that background's pairing.
+function iconColorOn(t){ return S.color.toUpperCase() === t.bg.toUpperCase() ? t.fg : S.color; }
+
+// Draws one pane: background, frame, padding guide, pixels, grid. Returns the cell layout.
+function drawPane(c, ctx, path, msg){
+  const {w,h,dpr} = fitCanvas(c), th = THEMES[S.theme], G=S.grid;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = th.bg; ctx.fillRect(0,0,w,h);
+  if(!path){
+    ctx.fillStyle = th.fg; ctx.globalAlpha=.35; ctx.font = `${11*dpr}px JetBrains Mono, monospace`; ctx.textAlign='center';
+    ctx.fillText(msg, w/2, h/2); ctx.globalAlpha=1; return null;
+  }
+  const z = Math.max(2, Math.floor(Math.min(w,h)*0.9/G)), size=z*G;
+  const ox = Math.round((w-size)/2), oy = Math.round((h-size)/2);
+  ctx.strokeStyle = th.grid; ctx.lineWidth = 1;
+  ctx.strokeRect(ox-.5, oy-.5, size+1, size+1);
+  if(S.pad>0){ ctx.setLineDash([4*dpr,4*dpr]); ctx.strokeRect(ox+S.pad*z+.5, oy+S.pad*z+.5, (G-2*S.pad)*z-1, (G-2*S.pad)*z-1); ctx.setLineDash([]); }
+  ctx.save(); ctx.translate(ox,oy); ctx.scale(z,z); ctx.fillStyle = iconColorOn(th); ctx.fill(path, 'nonzero'); ctx.restore();
+  if(showGrid && z>=4){
+    ctx.strokeStyle = th.grid; ctx.beginPath();
+    for(let i=1;i<G;i++){ const p=Math.round(i*z)+.5; ctx.moveTo(ox+p,oy); ctx.lineTo(ox+p,oy+size); ctx.moveTo(ox,oy+p); ctx.lineTo(ox+size,oy+p); }
+    ctx.stroke();
+  }
+  return {z, ox, oy, dpr, G, size};
+}
+
+function drawView(){
+  const th = THEMES[S.theme], G = S.grid;
+  // Left: the automatic conversion (+ optional source overlay)
+  const al = drawPane(autoView, actx, cache && cache.basePath, 'DROP AN ICON TO BEGIN');
+  if(al && showGhost){
+    const mp = mapping(current), m = current.m;
+    if(m.tint !== th.mark){ const t=document.createElement('canvas'); t.width=m.W; t.height=m.H; const tx=t.getContext('2d'); tx.fillStyle=th.mark; tx.fillRect(0,0,m.W,m.H); tx.globalCompositeOperation='destination-in'; tx.drawImage(m.ghost,0,0); m.tinted=t; m.tint=th.mark; }
+    actx.globalAlpha = .45; actx.imageSmoothingEnabled = true;
+    actx.drawImage(m.tinted, mp.sx, mp.sy, mp.sw, mp.sh, al.ox+mp.ox*al.z, al.oy+mp.oy*al.z, mp.sw*mp.k*al.z, mp.sh*mp.k*al.z);
+    actx.globalAlpha = 1;
+  }
+  // Right: the editor (what gets exported)
+  layout = drawPane(view, vctx, cache && cache.path, 'EDIT PIXELS HERE');
+  if(!layout) return;
+  const {z, ox, oy, dpr} = layout;
+  if(sel){
+    const r = clampRect(sel);
+    if(r){
+      vctx.fillStyle = th.mark; vctx.globalAlpha = .12;
+      vctx.fillRect(ox+r.x0*z, oy+r.y0*z, (r.x1-r.x0+1)*z, (r.y1-r.y0+1)*z); vctx.globalAlpha = 1;
+      vctx.strokeStyle = th.mark; vctx.lineWidth = Math.max(1, dpr*1.5); vctx.setLineDash([5*dpr, 4*dpr]);
+      vctx.strokeRect(ox+r.x0*z+.5, oy+r.y0*z+.5, (r.x1-r.x0+1)*z-1, (r.y1-r.y0+1)*z-1); vctx.setLineDash([]);
+    }
+  }
+  if((tool==='pen'||tool==='erase') && hoverCell>=0 && !drag){
+    const x=hoverCell%G, y=(hoverCell/G)|0;
+    vctx.strokeStyle = th.mark; vctx.lineWidth = Math.max(1,dpr*1.5);
+    vctx.strokeRect(ox+x*z+.5, oy+y*z+.5, z-1, z-1);
+  }
+}
+
+function renderTray(){
+  const tray = $('#tray'); tray.innerHTML = '';
+  $('#count').textContent = icons.length; $('#trayEmpty').hidden = icons.length>0;
+  icons.forEach(icon=>{
+    const d = document.createElement('div'); d.className = 'thumb'+(icon===current?' on':''); d.title = icon.name;
+    const c = document.createElement('canvas'); c.width = c.height = 96; d.appendChild(c);
+    const n = document.createElement('span'); n.className='n'; n.textContent = baseName(icon.name); d.appendChild(n);
+    const x = document.createElement('button'); x.className='x'; x.textContent='×'; x.title='Remove';
+    x.onclick = e=>{ e.stopPropagation(); removeIcon(icon); }; d.appendChild(x);
+    d.onclick = ()=> select(icon);
+    tray.appendChild(d);
+    if(icon.m){
+      const {m} = finalMask(icon), p = new Path2D(opsToD(buildOps(m,S.grid)));
+      const cx = c.getContext('2d'); cx.scale(96/S.grid, 96/S.grid); cx.fillStyle = '#FFFFFF'; cx.fill(p);
+    }
+  });
+}
+
+let rafPending = false, needsMaster = false;
+function renderAll(rebuildMaster){
+  if(rebuildMaster) needsMaster = true;
+  if(rafPending) return; rafPending = true;
+  requestAnimationFrame(async ()=>{
+    rafPending = false;
+    if(needsMaster){
+      needsMaster = false;
+      try{ await Promise.all(icons.map(ensureMaster)); }catch(e){ toast(e.message, 4000); }
+    }
+    compute(); drawView(); renderTray(); updateStatus();
+  });
+}
+function updateStatus(){
+  const st = $('#stat'), cap = $('#cap');
+  if(!cache){ st.textContent=''; cap.textContent=''; return; }
+  const ed = editsFor(current).size;
+  st.textContent = `${GRID}×${GRID}${ed ? ` · ${ed} pixel${ed>1?'s':''} edited` : ''}`;
+  let c = baseName(current.name);
+  const others = otherPadEdits(current);
+  if(others.length) c += ` · edits made at padding ${others.join(', ')} are hidden — switch back to see them`;
+  if(iconColorOn(THEMES[S.theme]) !== S.color) c += ' · icon color matches this background, previewing in contrast';
+  cap.textContent = c;
+}
+
+/* =========================================================================
+   CONTROLS
+   ========================================================================= */
+function buildControls(){
+  const el = $('#controls');
+  el.querySelectorAll('input[type=range]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{ S[inp.dataset.k] = +inp.value; persist(); syncControls(); renderAll(); });
+  });
+  el.querySelectorAll('.seg').forEach(seg=>{
+    seg.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; S[seg.dataset.k]=b.dataset.v; persist(); syncControls(); renderAll(); });
+  });
+  el.querySelectorAll('input[type=checkbox]').forEach(inp=>{
+    inp.addEventListener('change', ()=>{ S[inp.dataset.k] = inp.checked; persist(); syncControls(); renderAll(); });
+  });
+  $('#bReset').onclick = ()=>{ Object.assign(S, TEAM); persist(); syncControls(); renderAll(); toast('Back to team standard'); };
+  $('#bSvg').onclick = ()=>{ if(!current) return toast('Load an icon first'); saveFile(baseName(current.name)+'.svg', exportSvg(current)); };
+  $('#bAi').onclick = ()=>{ if(!current) return toast('Load an icon first'); saveAi(current); };
+  $('#bCopy').onclick = copySvg;
+  $('#bAll').onclick = async ()=>{
+    if(!icons.length) return toast('Load icons first');
+    const enc = new TextEncoder(), files = [], used = {};
+    for(const ic of icons){
+      let b = baseName(ic.name); used[b] = (used[b]||0)+1; if(used[b]>1) b += '-'+used[b];
+      files.push({name:`svg/${b}.svg`, data:enc.encode(exportSvg(ic))}, {name:`ai/${b}.ai`, data:exportAi(ic)});
+    }
+    saveFile(`pixel-icons.zip`, makeZip(files));
+  };
+  $('#specSize').textContent = `${GRID} × ${GRID} px`;
+  dlPromise.then(dl=>{ if(dl) $('#aiNote').textContent = '.ai files open in Illustrator as editable vector paths. Inside Claude they arrive zipped; the standalone .html downloads them directly.'; });
+}
+async function copySvg(){
+  if(!current) return toast('Load an icon first');
+  const txt = exportSvg(current);
+  try{ await navigator.clipboard.writeText(txt); toast('SVG copied — paste into Illustrator or Figma'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+    let ok=false; try{ ok = document.execCommand('copy'); }catch(_){}
+    ta.remove(); toast(ok ? 'SVG copied' : 'Clipboard blocked here — use Export SVG');
+  }
+}
+function syncControls(){
+  const el = $('#controls');
+  el.querySelectorAll('input[type=range]').forEach(inp=>{ inp.value = S[inp.dataset.k]; });
+  $('#o-threshold').textContent = S.threshold+'%';
+  const off = Object.keys(TEAM).some(k=>S[k]!==TEAM[k]);
+  $('#stdNote').innerHTML = off
+    ? '<b>Changed from the team standard.</b> Click Reset to match everyone else.'
+    : 'Team standard: Regular · 25% · 0 px';
+  $('#stdNote').classList.toggle('off', off); $('#bReset').classList.toggle('off', off);
+  $('#o-pad').textContent = S.pad+' px';
+  el.querySelectorAll('.seg').forEach(seg=>seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', String(S[seg.dataset.k])===b.dataset.v)));
+  el.querySelectorAll('input[type=checkbox]').forEach(inp=>inp.checked = !!S[inp.dataset.k]);
+  document.querySelectorAll('#swatches .chip').forEach(b=>b.classList.toggle('on', b.dataset.hex===S.color));
+  document.querySelectorAll('#bgChips .chip').forEach(b=>b.classList.toggle('on', b.dataset.k===S.theme));
+  const th = THEMES[S.theme]; $('#bgname').innerHTML = `${th.name}<span>${th.bg}</span>`;
+  const pc = PALETTE.find(p=>p.hex===S.color);
+  $('#swname').innerHTML = `${pc.name}<span>${S.currentColor ? 'exports as currentColor' : pc.hex}</span>`;
+}
+function buildPalettes(){
+  const chip = (attr, hex, name)=>`<button class="chip" ${attr} title="${name} ${hex}"><i style="background:${hex}"></i><span>${name}</span></button>`;
+  $('#bgChips').innerHTML = Object.entries(THEMES).map(([k,t])=>chip(`data-k="${k}"`, t.bg, t.name)).join('');
+  $('#swatches').innerHTML = PALETTE.map(p=>chip(`data-hex="${p.hex}"`, p.hex, p.name)).join('');
+  $('#bgChips').addEventListener('click', e=>{ const b=e.target.closest('.chip'); if(!b) return; S.theme = b.dataset.k; persist(); syncControls(); renderAll(); });
+  $('#swatches').addEventListener('click', e=>{ const b=e.target.closest('.chip'); if(!b) return; S.color = b.dataset.hex; persist(); syncControls(); renderAll(); });
+}
+
+/* =========================================================================
+   INTERACTION
+   ========================================================================= */
+const HINTS = {
+  select:'Drag a box to select · drag inside it to move · arrows nudge (⇧ ×5) · Delete removes · ⌘A selects all',
+  pen:'Click or drag to add pixels · hold ⌥ to erase',
+  erase:'Click or drag to remove pixels · hold ⌥ to add'
+};
+function setTool(t){
+  tool = t;
+  ['Select','Pen','Erase'].forEach(n=>$('#t'+n).classList.toggle('on', tool===n.toLowerCase()));
+  if(tool!=='select') sel = null;
+  $('#editHint').textContent = HINTS[tool]; $('#editHint').title = HINTS[tool];
+  view.style.cursor = 'crosshair';
+  renderAll();
+}
+function toggleGrid(){ showGrid=!showGrid; $('#tGrid').classList.toggle('on',showGrid); renderAll(); }
+function toggleGhost(){ showGhost=!showGhost; $('#tGhost').classList.toggle('on',showGhost); renderAll(); }
+$('#tGrid').onclick = toggleGrid; $('#tGhost').onclick = toggleGhost;
+$('#tSelect').onclick = ()=>setTool('select'); $('#tPen').onclick = ()=>setTool('pen'); $('#tErase').onclick = ()=>setTool('erase');
+$('#tUndo').onclick = undo;
+$('#tClear').onclick = ()=>{ if(!current) return; const ed=editsFor(current); if(!ed.size) return; pushUndo(); ed.clear(); sel=null; store.save(current); renderAll(); toast('Pixel edits cleared'); };
+
+function cellXY(ev){
+  if(!layout) return null;
+  const r = view.getBoundingClientRect();
+  const x = (ev.clientX - r.left)*layout.dpr - layout.ox, y = (ev.clientY - r.top)*layout.dpr - layout.oy;
+  return {x:Math.floor(x/layout.z), y:Math.floor(y/layout.z)};
+}
+function cellAt(ev){
+  const c = cellXY(ev); if(!c) return -1;
+  if(c.x<0||c.y<0||c.x>=layout.G||c.y>=layout.G) return -1;
+  return c.y*layout.G+c.x;
+}
+const clampV = (v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function clampRect(r){
+  const G=S.grid, x0=Math.max(0,Math.min(r.x0,r.x1)), x1=Math.min(G-1,Math.max(r.x0,r.x1)), y0=Math.max(0,Math.min(r.y0,r.y1)), y1=Math.min(G-1,Math.max(r.y0,r.y1));
+  return (x1<x0||y1<y0) ? null : {x0,y0,x1,y1};
+}
+const inSel = (x,y)=>{ const r = sel && clampRect(sel); return !!r && x>=r.x0 && x<=r.x1 && y>=r.y0 && y<=r.y1; };
+
+function undoStack(){ const k=editKey(); return current.undo[k] || (current.undo[k]=[]); }
+function pushUndo(){ const st=undoStack(); st.push(new Map(editsFor(current))); if(st.length>100) st.shift(); }
+function undo(){ if(!current) return; const st=undoStack(); if(!st.length) return toast('Nothing to undo',1200); current.edits[editKey()] = st.pop(); store.save(current); renderAll(); }
+
+// Make the final mask equal `target` by rewriting this icon's edits relative to the automatic result.
+function commitMask(target){
+  const {base} = finalMask(current), ed = editsFor(current);
+  ed.clear();
+  for(let i=0;i<target.length;i++) if(target[i]!==base[i]) ed.set(i, target[i]);
+  store.save(current);
+}
+// Lift the pixels inside rect r out of src and drop them dx,dy cells away (pixels pushed off the artboard are dropped).
+function moveBlock(src, r, dx, dy){
+  const G=S.grid, out = src.slice();
+  for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++) out[y*G+x]=0;
+  for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++){
+    if(!src[y*G+x]) continue; const nx=x+dx, ny=y+dy;
+    if(nx>=0&&ny>=0&&nx<G&&ny<G) out[ny*G+nx]=1;
+  }
+  return out;
+}
+function nudge(dx, dy){
+  const r = sel && clampRect(sel); if(!r || !current) return;
+  pushUndo(); commitMask(moveBlock(finalMask(current).m, r, dx, dy));
+  sel = {x0:r.x0+dx, y0:r.y0+dy, x1:r.x1+dx, y1:r.y1+dy};
+  renderAll();
+}
+function deleteSel(){
+  const r = sel && clampRect(sel); if(!r || !current) return;
+  const G=S.grid, m = finalMask(current).m.slice();
+  for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++) m[y*G+x]=0;
+  pushUndo(); commitMask(m); renderAll();
+}
+
+function paint(i){
+  if(i<0 || !cache) return;
+  const ed = editsFor(current), v = drag.value;
+  if(cache.base[i] === v) ed.delete(i); else ed.set(i, v);
+  cache.m[i] = v;
+}
+view.addEventListener('pointerdown', ev=>{
+  if(!current || !cache || !layout) return;
+  const c = cellXY(ev); if(!c) return;
+  view.setPointerCapture(ev.pointerId);
+  if(tool==='select'){
+    if(inSel(c.x,c.y)){
+      const r = clampRect(sel);
+      drag = {type:'move', sx:c.x, sy:c.y, dx:0, dy:0, r, src:finalMask(current).m, preview:null};
+    } else {
+      const x = clampV(c.x,0,S.grid-1), y = clampV(c.y,0,S.grid-1);
+      drag = {type:'marquee', ax:x, ay:y, moved:false};
+      sel = {x0:x, y0:y, x1:x, y1:y};
+    }
+    renderAll(); return;
+  }
+  const i = cellAt(ev); if(i<0) return;
+  pushUndo();
+  let v = tool==='pen' ? 1 : 0; if(ev.altKey || ev.button===2) v = 1-v;
+  drag = {type:'paint', value:v}; paint(i); renderAll();
+});
+view.addEventListener('pointermove', ev=>{
+  const c = cellXY(ev);
+  if(drag && c){
+    if(drag.type==='paint'){ const i = cellAt(ev); if(i>=0){ paint(i); renderAll(); } }
+    else if(drag.type==='marquee'){
+      const x = clampV(c.x,0,S.grid-1), y = clampV(c.y,0,S.grid-1);
+      if(x!==sel.x1 || y!==sel.y1){ drag.moved = true; sel = {x0:drag.ax, y0:drag.ay, x1:x, y1:y}; renderAll(); }
+    }
+    else if(drag.type==='move'){
+      const dx = c.x-drag.sx, dy = c.y-drag.sy;
+      if(dx!==drag.dx || dy!==drag.dy){
+        drag.dx=dx; drag.dy=dy; drag.preview = moveBlock(drag.src, drag.r, dx, dy);
+        sel = {x0:drag.r.x0+dx, y0:drag.r.y0+dy, x1:drag.r.x1+dx, y1:drag.r.y1+dy};
+        renderAll();
+      }
+    }
+    return;
+  }
+  if(tool==='select'){ view.style.cursor = c && inSel(c.x,c.y) ? 'move' : 'crosshair'; return; }
+  const i = cellAt(ev);
+  if(i!==hoverCell){ hoverCell = i; renderAll(); }
+});
+function endDrag(){
+  if(!drag) return;
+  const d = drag; drag = null;
+  if(d.type==='paint') store.save(current);
+  else if(d.type==='marquee'){ if(!d.moved) sel = null; else { const r = clampRect(sel); sel = r; } }
+  else if(d.type==='move'){ if(d.dx||d.dy){ pushUndo(); commitMask(d.preview); } }
+  renderAll();
+}
+view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
+view.addEventListener('pointerleave', ()=>{ if(hoverCell!==-1){ hoverCell=-1; renderAll(); } });
+view.addEventListener('contextmenu', e=>e.preventDefault());
+
+document.addEventListener('keydown', e=>{
+  if(e.target.matches('input[type=text]')) return;
+  const mod = e.metaKey||e.ctrlKey, k = e.key.toLowerCase();
+  if(mod && k==='z'){ e.preventDefault(); undo(); return; }
+  if(mod && k==='a' && current){ e.preventDefault(); setTool('select'); sel = {x0:0,y0:0,x1:S.grid-1,y1:S.grid-1}; renderAll(); return; }
+  if(mod) return;
+  if(sel && tool==='select'){
+    const step = e.shiftKey ? 5 : 1;
+    const arrows = {arrowleft:[-step,0], arrowright:[step,0], arrowup:[0,-step], arrowdown:[0,step]};
+    if(arrows[k]){ e.preventDefault(); nudge(...arrows[k]); return; }
+    if(k==='delete' || k==='backspace'){ e.preventDefault(); deleteSel(); return; }
+  }
+  if(k==='escape'){ sel = null; renderAll(); return; }
+  if(k==='v') setTool('select'); else if(k==='b') setTool('pen'); else if(k==='e') setTool('erase');
+  else if(k==='g') toggleGrid(); else if(k==='o') toggleGhost();
+});
+document.addEventListener('paste', async e=>{
+  if(e.target.matches && e.target.matches('input[type=text]')) return;
+  const files = [...(e.clipboardData?.files||[])];
+  if(files.length){ e.preventDefault(); return addFiles(files); }
+  const txt = e.clipboardData?.getData('text/plain')||'';
+  const i = txt.indexOf('<svg');
+  if(i>=0){ e.preventDefault(); try{ select(await addIcon({name:`pasted-${nextId}.svg`, kind:'svg', text:txt.slice(i)})); toast('Pasted SVG'); }catch(err){ toast('Pasted text is not a valid SVG'); } }
+});
+
+const drop = $('#drop'), fileIn = $('#file');
+fileIn.addEventListener('change', ()=>{ addFiles(fileIn.files); fileIn.value=''; });
+['dragenter','dragover'].forEach(t=>document.addEventListener(t, e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t=>document.addEventListener(t, e=>{ e.preventDefault(); if(t==='drop' || !e.relatedTarget) drop.classList.remove('over'); }));
+document.addEventListener('drop', e=>{ if(e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+new ResizeObserver(()=>renderAll()).observe($('#stage'));
+
+/* =========================================================================
+   BOOT
+   ========================================================================= */
+buildPalettes(); buildControls(); syncControls(); setTool('pen');
+(async()=>{
+  const recs = (await store.load()).sort((a,b)=>a.id-b.id);
+  for(const r of recs){
+    try{
+      r.edits = Object.fromEntries(Object.entries(r.edits||{}).map(([k,arr])=>[k.includes(':') ? k : '24:'+k, new Map(arr)]));
+      await addIcon(r, true);
+    }catch(e){ console.warn('Could not restore', r.name, e); }
+  }
+  let last = null; try{ last = +localStorage.getItem('pixelizer.current'); }catch(e){}
+  current = icons.find(i=>i.id===last) || icons[0] || null;
+  renderTray(); renderAll();
+})();
+</script>
+</body>
+</html>
