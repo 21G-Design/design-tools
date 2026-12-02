@@ -26,5 +26,12 @@
     "description": "Generative logo animator.",
     "author": "Tim Fletcher",
     "tags": ["logo"]
+  },
+  {
+    "name": "Icon Pixelizer",
+    "folder": "icon-pixelizer",
+    "description": "8-bit icon converter.",
+    "author": "Andrew McLane",
+    "tags": ["icon"]
   }
 ]
