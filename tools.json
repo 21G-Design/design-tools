@@ -50,21 +50,21 @@
   }, 
   {
     "name": "Convergence Type",
-    "folder": "Convergence",
+    "folder": "convergence",
     "description": "Pinch typography",
     "author": "David Whitfield",
     "tags": ["image"]
   },
   {
     "name": "Hex Halftone",
-    "folder": "Hex-Halftone-Type",
+    "folder": "hex-halftone-type",
     "description": "Halftone texture generator",
     "author": "David Whitfield",
     "tags": ["image"]
   },
   {
     "name": "Hex link film",
-    "folder": "Hex-Type-Studio",
+    "folder": "hex-type-studio",
     "description": "Breaks down, Builds up",
     "author": "David Whitfield",
     "tags": ["image"]
