@@ -50,14 +50,14 @@
   },
   {
     "name": "Hex Halftone",
-    "folder": "Hex Halftone Type",
+    "folder": "Hex-Halftone-Type",
     "description": "Halftone texture generator",
     "author": "David Whitfield",
     "tags": ["image"]
   },
   {
     "name": "Hex link film",
-    "folder": "Hex Type Studio",
+    "folder": "Hex-Type-Studio",
     "description": "Breaks down, Builds up",
     "author": "David Whitfield",
     "tags": ["image"]
@@ -73,13 +73,6 @@
     "name": "Ripple grid generator",
     "folder": "ripple-grid",
     "description": "Concentric circle grid generator",
-    "author": "David Whitfield",
-    "tags": ["image"]
-  },
-  {
-    "name": "Tremor Type",
-    "folder": "tremor-type",
-    "description": "Type that reacts to fluctuations in voice",
     "author": "David Whitfield",
     "tags": ["image"]
   },
