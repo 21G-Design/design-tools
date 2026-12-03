@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Font Mixer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Anton&family=Oswald:wght@700&family=Raleway:wght@900&family=Montserrat:wght@900&family=Roboto+Condensed:wght@700&family=Lato:wght@900&family=Poppins:wght@900&family=Playfair+Display:wght@900&family=Merriweather:wght@900&family=Abril+Fatface&family=Teko:wght@700&family=Barlow+Condensed:wght@900&family=Fjalla+One&family=Russo+One&family=Archivo+Black&family=Righteous&family=Orbitron:wght@900&family=Bangers&family=Fredoka:wght@700&family=Nunito:wght@900&family=Exo+2:wght@900&family=Cinzel:wght@900&family=Alfa+Slab+One&family=Passion+One:wght@900&family=Josefin+Sans:wght@700&family=Bungee&family=Black+Han+Sans&family=Squada+One&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f4f3f0;color:#1a1a1a;padding:2rem;min-height:100vh}
+#app{max-width:980px;margin:0 auto}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+.lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#888;font-weight:500}
+button{font-size:12px;padding:6px 14px;border-radius:8px;border:1px solid #ccc;background:transparent;color:#1a1a1a;cursor:pointer;font-family:inherit;transition:background .1s}
+button:hover{background:#e8e6e0}
+.primary{background:#1a1a1a!important;color:#fff!important;border-color:#1a1a1a!important}
+input[type=text]{flex:1;padding:10px 14px;font-size:15px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#1a1a1a;font-family:inherit;outline:none;min-width:0;text-transform:uppercase}
+input[type=number]{width:66px;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#1a1a1a;font-family:inherit;font-size:13px;text-align:center;outline:none}
+#stage-wrap{border:1px solid #ddd;border-radius:12px;background:#fff;padding:1.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;position:relative}
+#cv{cursor:pointer;max-width:100%;display:block}
+#status{font-size:11px;color:#aaa;margin-top:10px;min-height:15px;letter-spacing:.04em;text-align:center}
+#hint{font-size:11px;color:#aaa;text-align:right;margin-top:6px}
+#legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:#666}
+.ld{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* ── voice button ── */
+#voiceRow{display:flex;align-items:center;gap:12px;margin-bottom:1rem}
+#btnVoice{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 18px;border-radius:8px;
+  border:1px solid #ccc;background:#fff;
+  color:#1a1a1a;cursor:pointer;font-family:inherit;font-size:13px;
+  transition:all .15s;flex-shrink:0;
+}
+#btnVoice:hover{border-color:#999}
+#btnVoice.listening{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+#btnVoice.listening .mic-dot{background:#fff}
+.mic-icon{width:14px;height:14px;flex-shrink:0;position:relative}
+.mic-body{
+  width:7px;height:10px;border-radius:4px;
+  background:#888;position:absolute;top:0;left:3.5px;
+  transition:background .15s;
+}
+.mic-stand{
+  width:10px;height:4px;border:1.5px solid #888;border-bottom:none;
+  border-radius:4px 4px 0 0;position:absolute;bottom:1px;left:2px;
+  transition:border-color .15s;
+}
+.mic-line{
+  width:1.5px;height:3px;background:#888;
+  position:absolute;bottom:0;left:6.25px;
+  transition:background .15s;
+}
+#btnVoice.listening .mic-body,
+#btnVoice.listening .mic-stand,
+#btnVoice.listening .mic-line{background:#fff;border-color:#fff}
+
+/* pulsing ring when listening */
+#btnVoice.listening{box-shadow:0 0 0 0 rgba(26,26,26,0.3);animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(26,26,26,0.25)}70%{box-shadow:0 0 0 10px rgba(26,26,26,0)}100%{box-shadow:0 0 0 0 rgba(26,26,26,0)}}
+
+#voiceStatus{font-size:12px;color:#aaa;letter-spacing:.03em;font-style:italic;min-height:18px}
+#voiceStatus.interim{color:#1a1a1a;font-style:normal}
+#noSpeech{font-size:11px;color:#c0392b;display:none;margin-top:2px}
+
+/* ── grid ── */
+.cat-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:1rem 0 10px}
+.ct{font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid #ddd;background:transparent;color:#888;cursor:pointer;font-family:inherit}
+.ct:hover{border-color:#999;color:#1a1a1a}
+.ct.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;max-height:260px;overflow-y:auto}
+.pill{padding:6px 10px;border:1px solid #ddd;border-radius:8px;cursor:pointer;background:#fff;display:flex;align-items:center;gap:7px;overflow:hidden;transition:border-color .1s}
+.pill:hover{border-color:#999}
+.pill.on{border-color:#1a1a1a;background:#eeece8}
+.pdot{width:7px;height:7px;border-radius:50%;border:1.5px solid #ccc;flex-shrink:0}
+.pill.on .pdot{background:#1a1a1a;border-color:#1a1a1a}
+.pn{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1a1a1a}
+#cnt{font-size:11px;color:#aaa}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- top bar -->
+  <div class="row" style="justify-content:space-between">
+    <span class="lbl">Font Mixer</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button id="bAll">All</button>
+      <button id="bNone">None</button>
+      <button id="bReset">Reset</button>
+      <button id="bShuffle" class="primary">Shuffle ↻</button>
+    </div>
+  </div>
+
+  <!-- voice row -->
+  <div id="voiceRow">
+    <button id="btnVoice">
+      <span class="mic-icon">
+        <span class="mic-body"></span>
+        <span class="mic-stand"></span>
+        <span class="mic-line"></span>
+      </span>
+      <span id="btnLabel">Speak</span>
+    </button>
+    <div>
+      <div id="voiceStatus">Press Speak and say your headline</div>
+      <div id="noSpeech">No speech detected — try again</div>
+    </div>
+  </div>
+
+  <!-- text + size row -->
+  <div class="row">
+    <input type="text" id="txt" value="EXTRA ORDINARY HEADLINES" maxlength="32" placeholder="TYPE YOUR HEADLINE">
+    <span class="lbl" style="margin-left:4px">Height px</span>
+    <input type="number" id="sz" value="100" min="40" max="200">
+  </div>
+
+  <!-- canvas stage -->
+  <div id="stage-wrap">
+    <canvas id="cv"></canvas>
+    <div id="status">Loading fonts…</div>
+  </div>
+  <div id="hint"></div>
+  <div id="legend"></div>
+
+  <!-- font grid -->
+  <div style="margin-top:1.5rem">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span class="lbl">Font library</span><span id="cnt"></span>
+    </div>
+    <div class="cat-tabs" id="tabs"></div>
+    <div id="grid"></div>
+  </div>
+</div>
+
+<canvas id="mc" style="position:fixed;left:-9999px;top:0"></canvas>
+
+<script>
+// ── fonts ─────────────────────────────────────────────────────────────────────
+var FONTS = [
+  {n:"Bebas Neue",    c:"Bebas Neue",        g:"condensed"},
+  {n:"Anton",         c:"Anton",             g:"condensed"},
+  {n:"Oswald",        c:"Oswald",            g:"condensed"},
+  {n:"Barlow Cond",   c:"Barlow Condensed",  g:"condensed"},
+  {n:"Teko",          c:"Teko",              g:"condensed"},
+  {n:"Fjalla One",    c:"Fjalla One",        g:"condensed"},
+  {n:"Squada One",    c:"Squada One",        g:"condensed"},
+  {n:"Roboto Cond",   c:"Roboto Condensed",  g:"condensed"},
+  {n:"Montserrat",    c:"Montserrat",        g:"sans"},
+  {n:"Raleway",       c:"Raleway",           g:"sans"},
+  {n:"Poppins",       c:"Poppins",           g:"sans"},
+  {n:"Lato",          c:"Lato",              g:"sans"},
+  {n:"Archivo Black", c:"Archivo Black",     g:"sans"},
+  {n:"Russo One",     c:"Russo One",         g:"sans"},
+  {n:"Righteous",     c:"Righteous",         g:"sans"},
+  {n:"Black Han Sans",c:"Black Han Sans",    g:"sans"},
+  {n:"Josefin Sans",  c:"Josefin Sans",      g:"sans"},
+  {n:"Nunito",        c:"Nunito",            g:"sans"},
+  {n:"Playfair",      c:"Playfair Display",  g:"serif"},
+  {n:"Merriweather",  c:"Merriweather",      g:"serif"},
+  {n:"Abril Fatface", c:"Abril Fatface",     g:"serif"},
+  {n:"Alfa Slab One", c:"Alfa Slab One",     g:"serif"},
+  {n:"Cinzel",        c:"Cinzel",            g:"serif"},
+  {n:"Orbitron",      c:"Orbitron",          g:"tech"},
+  {n:"Exo 2",         c:"Exo 2",             g:"tech"},
+  {n:"Bungee",        c:"Bungee",            g:"display"},
+  {n:"Bangers",       c:"Bangers",           g:"display"},
+  {n:"Titan One",     c:"Titan One",         g:"display"},
+  {n:"Passion One",   c:"Passion One",       g:"display"},
+  {n:"Fredoka",       c:"Fredoka",           g:"display"},
+];
+var CATS = ["all","condensed","sans","serif","tech","display"];
+var SW   = ["#E24B4A","#378ADD","#1D9E75","#D4537E","#EF9F27","#7F77DD","#D85A30","#0F6E56","#185FA5","#A32D2D","#B47517","#533AB7","#3B6D11","#993556","#633806"];
+
+// ── measurement ───────────────────────────────────────────────────────────────
+var mc = document.getElementById("mc"), mcx = mc.getContext("2d");
+mc.width = 800; mc.height = 600;
+var PROBE = 200, cache = {};
+
+function measureFont(fi, cb) {
+  if (cache[fi]) { cb(); return; }
+  var name = FONTS[fi].c;
+  function scan() {
+    var baseRow = 400;
+    mcx.clearRect(0,0,mc.width,mc.height);
+    mcx.fillStyle = "#000";
+    mcx.font = "900 "+PROBE+"px '"+name+"', sans-serif";
+    mcx.fillText("H", 50, baseRow);
+    var d = mcx.getImageData(0,0,mc.width,mc.height).data;
+    var W = mc.width, H = mc.height, top = -1, bot = -1;
+    for (var r=0;r<H;r++) for (var c=0;c<W;c++) if (d[(r*W+c)*4+3]>8){if(top<0)top=r;bot=r;break;}
+    cache[fi] = (top<0||bot<=top)
+      ? {ascPx:PROBE*0.72,desPx:0}
+      : {ascPx:baseRow-top, desPx:Math.max(0,bot-baseRow)};
+    cb();
+  }
+  if (document.fonts&&document.fonts.load)
+    document.fonts.load("900 "+PROBE+"px '"+name+"'","H").then(scan,scan);
+  else setTimeout(scan,0);
+}
+
+function measureAll(indices, done) {
+  var todo = indices.filter(function(i){return !cache[i];});
+  if (!todo.length){done();return;}
+  var st=document.getElementById("status"),n=0,total=todo.length,idx=0;
+  st.textContent="Calibrating 0 / "+total+"…";
+  function next(){
+    if(idx>=todo.length){st.textContent="";done();return;}
+    measureFont(todo[idx++],function(){
+      st.textContent="Calibrating "+(++n)+" / "+total+"…";
+      setTimeout(next,6);
+    });
+  }
+  next();
+}
+
+// ── state ─────────────────────────────────────────────────────────────────────
+var active={},charFonts=[],charRects=[],currentCat="all";
+FONTS.forEach(function(_,i){active[i]=true;});
+function pool(){return FONTS.map(function(_,i){return i;}).filter(function(i){return active[i];});}
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function getH(){return Math.max(40,Math.min(200,parseInt(document.getElementById("sz").value)||100));}
+
+// ── canvas draw ───────────────────────────────────────────────────────────────
+var CPAD=24, cv=document.getElementById("cv"), cvx=cv.getContext("2d");
+
+function drawAll(){
+  var txt=document.getElementById("txt").value.toUpperCase();
+  var tH=getH(), p=pool();
+  if(!txt.trim()||!p.length){cv.width=400;cv.height=tH+CPAD*2;cvx.clearRect(0,0,cv.width,cv.height);return;}
+  var SPACE_W=Math.round(tH*0.28), chars=[];
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i];
+    if(ch===" "){chars.push({ch:" ",w:SPACE_W,fi:-1});continue;}
+    if(charFonts[i]===undefined||charFonts[i]===-1) charFonts[i]=rnd(p);
+    if(!active[charFonts[i]]) charFonts[i]=rnd(p);
+    var fi=charFonts[i], m=cache[fi];
+    var inkH=m?(m.ascPx+m.desPx):PROBE*0.72;
+    var fs=Math.round(tH*PROBE/inkH);
+    cvx.font="900 "+fs+"px '"+FONTS[fi].c+"', sans-serif";
+    chars.push({ch:ch,fi:fi,fs:fs,w:cvx.measureText(ch).width});
+  }
+  var totalW=chars.reduce(function(s,c){return s+c.w;},0)+CPAD*2;
+  cv.width=Math.max(400,Math.round(totalW));
+  cv.height=tH+CPAD*2;
+  cvx.clearRect(0,0,cv.width,cv.height);
+  cvx.fillStyle="#fff"; cvx.fillRect(0,0,cv.width,cv.height);
+  charRects=[];
+  var x=CPAD;
+  for(var i=0;i<chars.length;i++){
+    var c=chars[i];
+    if(c.ch===" "){charRects.push(null);x+=c.w;continue;}
+    var fi=c.fi, m=cache[fi]||{ascPx:PROBE*0.72,desPx:0};
+    var inkH=m.ascPx+m.desPx;
+    var baseY=CPAD+Math.round(tH*m.ascPx/inkH);
+    cvx.fillStyle="#1a1a1a";
+    cvx.font="900 "+c.fs+"px '"+FONTS[fi].c+"', sans-serif";
+    cvx.fillText(c.ch,x,baseY);
+    charRects.push({x:x,w:c.w,fi:fi,idx:i});
+    x+=c.w;
+  }
+  renderLegend(txt);
+  document.getElementById("hint").textContent="Click any letter to swap its font";
+}
+
+cv.addEventListener("click",function(e){
+  var rect=cv.getBoundingClientRect(), scaleX=cv.width/rect.width;
+  var px=(e.clientX-rect.left)*scaleX;
+  for(var i=0;i<charRects.length;i++){
+    var r=charRects[i]; if(!r) continue;
+    if(px>=r.x&&px<=r.x+r.w){
+      var p=pool(); if(!p.length) return;
+      var cur=charFonts[r.idx],next=rnd(p),t=0;
+      while(next===cur&&p.length>1&&t++<20) next=rnd(p);
+      charFonts[r.idx]=next;
+      measureFont(next,drawAll);
+      return;
+    }
+  }
+});
+
+function renderLegend(txt){
+  var seen={},order=[];
+  for(var i=0;i<txt.length;i++){
+    if(txt[i]!==" "&&charFonts[i]>=0&&charFonts[i]!==undefined){
+      var nm=FONTS[charFonts[i]].n;
+      if(!seen[nm]){seen[nm]=true;order.push(FONTS[charFonts[i]]);}
+    }
+  }
+  var leg=document.getElementById("legend"); leg.innerHTML="";
+  order.forEach(function(f,ci){
+    var d=document.createElement("div");d.className="li";
+    var dt=document.createElement("div");dt.className="ld";dt.style.background=SW[ci%SW.length];
+    var lb=document.createElement("span");lb.textContent=f.n;
+    d.appendChild(dt);d.appendChild(lb);leg.appendChild(d);
+  });
+}
+
+function shuffle(){
+  var txt=document.getElementById("txt").value.toUpperCase();
+  var p=pool(); if(!p.length) return;
+  charFonts=[];
+  for(var i=0;i<txt.length;i++) charFonts[i]=txt[i]===" "?-1:rnd(p);
+  measureAll(p,drawAll);
+}
+
+// ── voice ─────────────────────────────────────────────────────────────────────
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var recognition = null;
+var listening = false;
+
+var btnVoice   = document.getElementById("btnVoice");
+var btnLabel   = document.getElementById("btnLabel");
+var voiceSt    = document.getElementById("voiceStatus");
+var noSpeechEl = document.getElementById("noSpeech");
+
+function setListening(on){
+  listening = on;
+  btnVoice.classList.toggle("listening", on);
+  btnLabel.textContent = on ? "Listening…" : "Speak";
+  if (!on) voiceSt.classList.remove("interim");
+}
+
+if (!SR) {
+  btnVoice.disabled = true;
+  btnVoice.title = "Speech recognition not supported in this browser — use Chrome or Edge";
+  voiceSt.textContent = "Voice unavailable — use Chrome or Edge";
+} else {
+  recognition = new SR();
+  recognition.continuous      = false;
+  recognition.interimResults  = true;
+  recognition.lang            = "en-GB";
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = function(){
+    setListening(true);
+    noSpeechEl.style.display = "none";
+    voiceSt.textContent = "Listening…";
+  };
+
+  // Show live interim transcript as it comes in
+  recognition.onresult = function(e){
+    var interim="", final="";
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      var t=e.results[i][0].transcript;
+      if(e.results[i].isFinal) final+=t;
+      else interim+=t;
+    }
+    if(interim){
+      voiceSt.textContent = interim.toUpperCase();
+      voiceSt.classList.add("interim");
+    }
+    if(final){
+      var clean = final.trim().toUpperCase().slice(0,32);
+      document.getElementById("txt").value = clean;
+      voiceSt.textContent = "Heard: " + clean;
+      voiceSt.classList.remove("interim");
+      charFonts = [];
+      measureAll(pool(), shuffle);
+    }
+  };
+
+  recognition.onspeechend = function(){ recognition.stop(); };
+  recognition.onend       = function(){ setListening(false); };
+
+  recognition.onerror = function(e){
+    setListening(false);
+    if(e.error==="no-speech"){
+      noSpeechEl.style.display="block";
+      voiceSt.textContent="No speech detected — try again";
+    } else if(e.error==="not-allowed"||e.error==="permission-denied"){
+      voiceSt.innerHTML='Microphone blocked. <strong>Open via localhost</strong> &mdash; run <code style="background:#f0f0ee;padding:1px 5px;border-radius:3px">python3 serve.py</code> from the same folder, or in Chrome go to Settings › Privacy › Microphone and allow this page.';
+    } else if(e.error==="service-not-allowed"){
+      voiceSt.innerHTML='Voice requires <strong>http://localhost</strong> — open <code style="background:#f0f0ee;padding:1px 5px;border-radius:3px">serve.py</code> included in the download.';
+    } else {
+      voiceSt.textContent="Error: "+e.error;
+    }
+  };
+
+  btnVoice.addEventListener("click",function(){
+    if(listening){
+      recognition.stop();
+    } else {
+      noSpeechEl.style.display="none";
+      voiceSt.textContent="";
+      try{ recognition.start(); }
+      catch(err){ voiceSt.textContent="Could not start — try again"; }
+    }
+  });
+}
+
+// ── grid / tabs ───────────────────────────────────────────────────────────────
+function buildTabs(){
+  var el=document.getElementById("tabs"); el.innerHTML="";
+  CATS.forEach(function(cat){
+    var t=document.createElement("button");
+    t.className="ct"+(cat===currentCat?" on":"");
+    t.textContent=cat;
+    t.onclick=function(){
+      currentCat=cat;
+      document.querySelectorAll(".ct").forEach(function(x){x.classList.remove("on");});
+      t.classList.add("on"); buildGrid();
+    };
+    el.appendChild(t);
+  });
+}
+
+function buildGrid(){
+  var el=document.getElementById("grid"); el.innerHTML="";
+  FONTS.forEach(function(f,i){
+    if(currentCat!=="all"&&f.g!==currentCat) return;
+    var pill=document.createElement("div");
+    pill.className="pill"+(active[i]?" on":"");
+    var dot=document.createElement("div"); dot.className="pdot";
+    var nm=document.createElement("span"); nm.className="pn";
+    nm.style.fontFamily="'"+f.c+"'"; nm.textContent=f.n;
+    pill.appendChild(dot); pill.appendChild(nm);
+    (function(ii,pp){
+      pp.onclick=function(){
+        if(active[ii]){if(pool().length<=2)return;active[ii]=false;pp.classList.remove("on");}
+        else{active[ii]=true;pp.classList.add("on");}
+        updateCnt(); measureAll(pool(),drawAll);
+      };
+    })(i,pill);
+    el.appendChild(pill);
+  });
+  updateCnt();
+}
+function updateCnt(){document.getElementById("cnt").textContent=pool().length+" / "+FONTS.length+" active";}
+
+// ── wiring ────────────────────────────────────────────────────────────────────
+document.getElementById("bShuffle").onclick=shuffle;
+document.getElementById("sz").oninput=drawAll;
+document.getElementById("bAll").onclick=function(){FONTS.forEach(function(_,i){active[i]=true;});buildGrid();measureAll(pool(),drawAll);};
+document.getElementById("bNone").onclick=function(){
+  var vis=FONTS.map(function(_,i){return i;}).filter(function(i){return currentCat==="all"||FONTS[i].g===currentCat;});
+  vis.forEach(function(i){active[i]=false;});
+  if(pool().length<2){active[0]=true;active[1]=true;}
+  buildGrid(); drawAll();
+};
+document.getElementById("bReset").onclick=function(){
+  document.getElementById("txt").value="EXTRA ORDINARY HEADLINES";
+  document.getElementById("sz").value="100";
+  FONTS.forEach(function(_,i){active[i]=true;});
+  currentCat="all"; charFonts=[];
+  buildTabs(); buildGrid(); measureAll(pool(),shuffle);
+};
+document.getElementById("txt").oninput=function(){
+  this.value=this.value.toUpperCase();
+  charFonts=[]; measureAll(pool(),shuffle);
+};
+
+// ── boot ──────────────────────────────────────────────────────────────────────
+buildTabs(); buildGrid();
+if(document.fonts&&document.fonts.ready){
+  document.fonts.ready.then(function(){setTimeout(function(){measureAll(pool(),shuffle);},400);});
+} else {
+  setTimeout(function(){measureAll(pool(),shuffle);},1500);
+}
+</script>
+</body>
+</html>
