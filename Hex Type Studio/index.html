@@ -1,0 +1,1724 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Hex Type Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout: a slim tool strip on top, the full-bleed stage beneath it. The artwork is the hero; the chrome stays quiet. */
+  :root {
+    --chrome: #F6F5FB;      /* tool strip */
+    --line: #E2DFEE;        /* hairlines, control borders */
+    --ink: #1D1B29;         /* labels */
+    --muted: #6C6880;       /* secondary text */
+    --accent: #5B2BD9;      /* primary button, focus */
+    --on-accent: #FFFFFF;
+    --field: #FFFFFF;
+    --danger: #B4233C;
+    --ui: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --chrome: #17151F; --line: #2E2B3B; --ink: #EEECF6; --muted: #9D99B0;
+      --accent: #9A78FF; --on-accent: #120E1F; --field: #211E2C; --danger: #FF7A8F;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --chrome: #17151F; --line: #2E2B3B; --ink: #EEECF6; --muted: #9D99B0;
+    --accent: #9A78FF; --on-accent: #120E1F; --field: #211E2C; --danger: #FF7A8F;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    background: var(--chrome); color: var(--ink); font-family: var(--ui);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding-block: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    border-bottom: 1px solid var(--line); background: var(--chrome);
+  }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  .brand svg { width: 18px; height: 18px; fill: var(--accent); }
+  .group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
+  .file { font-size: 12px; color: var(--muted); max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button, .btn {
+    font: 600 12.5px var(--ui); border-radius: 999px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--field); color: var(--ink);
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  button:hover, .btn:hover { border-color: var(--muted); }
+  .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .primary:hover { filter: brightness(1.08); border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .swatch {
+    display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line);
+    background: var(--field); border-radius: 999px; padding: 3px 10px 3px 3px;
+  }
+  .swatch input[type="color"] {
+    width: 26px; height: 26px; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer;
+  }
+  .swatch input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  .swatch input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(0,0,0,.12); border-radius: 50%; }
+  .swatch input[type="color"]::-moz-color-swatch { border: 1px solid rgba(0,0,0,.12); border-radius: 50%; }
+  .swatch input[type="text"] {
+    width: 7.2ch; border: 0; background: none; color: var(--ink); font: 600 12px var(--ui);
+    font-variant-numeric: tabular-nums; text-transform: uppercase;
+  }
+  .swatch input[type="text"]:focus { outline: none; }
+  input[type="range"] { width: 92px; accent-color: var(--accent); }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .check input { accent-color: var(--accent); width: 15px; height: 15px; }
+  .spacer { flex: 1; }
+  .swatch.off { opacity: .4; }
+  .stage { position: relative; flex: 1; min-height: 0; background: #FFFFFF; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .drop {
+    position: absolute; inset: 14px; border: 2px dashed var(--accent); border-radius: 18px;
+    display: grid; place-items: center; font-weight: 600; color: var(--accent);
+    background: color-mix(in srgb, var(--chrome) 80%, transparent); pointer-events: none;
+  }
+  .prep {
+    position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 16px;
+    background: color-mix(in srgb, var(--chrome) 70%, transparent); backdrop-filter: blur(3px);
+  }
+  .prep-card {
+    width: min(920px, 100%); max-height: 100%; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px;
+    background: var(--chrome); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+    box-shadow: 0 16px 48px rgba(20, 10, 40, .18);
+  }
+  .prep-view { display: grid; gap: 10px; min-width: 0; }
+  .prep-view canvas {
+    position: static; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; border: 1px solid var(--line);
+    background-color: #fff;
+    background-image: linear-gradient(45deg, #eee 25%, transparent 25%, transparent 75%, #eee 75%), linear-gradient(45deg, #eee 25%, transparent 25%, transparent 75%, #eee 75%);
+    background-size: 16px 16px; background-position: 0 0, 8px 8px;
+  }
+  .prep-side { display: grid; gap: 14px; align-content: start; }
+  .prep-side h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .prep-side .sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prep-row { display: grid; gap: 6px; }
+  .prep-row .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .prep-row .val { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .prep-row input[type="range"] { width: 100%; }
+  .prep-row select { font: 500 12.5px var(--ui); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
+  .prep-note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; }
+  .prep-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .prep .tabs { justify-self: start; }
+  @media (max-width: 720px) { .prep-card { grid-template-columns: 1fr; } }
+  .toast {
+    position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    max-width: min(520px, calc(100% - 32px)); background: var(--chrome); color: var(--ink);
+    border: 1px solid var(--line); border-left: 3px solid var(--danger);
+    padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 6px 24px rgba(20,10,40,.12);
+  }
+  @media (max-width: 640px) {
+    .bar { gap: 10px 14px; }
+    .spacer { display: none; }
+    input[type="range"] { width: 90px; }
+  }
+
+  .tabs { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); }
+  .tabs button { border: 0; background: none; padding: 6px 13px; color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+  .seqbar {
+    display: flex; align-items: center; gap: 10px; overflow-x: auto;
+    padding-block: 10px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    border-bottom: 1px solid var(--line); background: var(--chrome);
+  }
+  .seqbar .label { flex: none; }
+  .chips { display: flex; gap: 8px; flex: none; }
+  .chip {
+    flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--field);
+  }
+  .chip.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .chip .num { font-size: 11px; font-weight: 700; color: var(--muted); width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+  .chip.active .num { color: var(--accent); }
+  .chip img { width: 46px; height: 32px; object-fit: contain; background: #FFFFFF; border-radius: 6px; border: 1px solid var(--line); }
+  .chip .nm { font-size: 11.5px; max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip .ic { border: 0; background: none; padding: 4px; border-radius: 6px; color: var(--muted); }
+  .chip .ic:hover { color: var(--ink); background: var(--chrome); }
+  .chip .ic:disabled { opacity: .3; cursor: default; background: none; }
+  .chip .meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .chip .kind { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .bar { position: relative; }
+  .export {
+    position: absolute; z-index: 5; top: calc(100% + 8px);
+    right: max(16px, env(safe-area-inset-right, 0px));
+    width: min(330px, calc(100vw - 32px)); display: grid; gap: 12px;
+    background: var(--chrome); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    box-shadow: 0 12px 36px rgba(20, 10, 40, .16);
+  }
+  .export h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .export .row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; }
+  .export select {
+    font: 500 12.5px var(--ui); color: var(--ink); background: var(--field);
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; min-width: 0;
+  }
+  .export .note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; font-variant-numeric: tabular-nums; }
+  .export progress { width: 100%; height: 6px; accent-color: var(--accent); }
+  .export .actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .seqbar .tabs, .seqbar .group { flex: none; }
+  .hint { font-size: 12px; color: var(--muted); flex: none; }
+</style>
+
+<header class="bar">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 21.1 6.75v10.5L12 22.5 2.9 17.25V6.75Z"/></svg>Hex Type Studio</div>
+
+  <div class="tabs" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" id="tabSingle" aria-selected="true">Single</button>
+    <button type="button" role="tab" id="tabSeq" aria-selected="false">Sequence</button>
+  </div>
+
+  <div class="group" id="singleUpload">
+    <label class="btn" for="file" title="SVG, PNG, JPG or WebP. Or drop a file anywhere on the page">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M4 20h16"/></svg>
+      Upload SVG / PNG
+    </label>
+    <input type="file" id="file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp">
+    <span class="file" id="fileName">Example: MM_Type_2.svg</span>
+    <button type="button" id="adjustBtn" hidden title="Change how this image is turned into hexagons">Adjust image</button>
+  </div>
+
+  <div class="group">
+    <span class="label">Hexagons</span>
+    <span class="swatch"><input type="color" id="hexColor" value="#7D31EE" aria-label="Hexagon colour"><input type="text" id="hexText" value="#7D31EE" maxlength="7" aria-label="Hexagon colour hex code"></span>
+    <label class="check" title="Each hexagon takes the colour of the SVG where it sits"><input type="checkbox" id="origCol"> Original colours</label>
+  </div>
+
+  <div class="group">
+    <span class="label">Background</span>
+    <span class="swatch"><input type="color" id="bgColor" value="#FFFFFF" aria-label="Background colour"><input type="text" id="bgText" value="#FFFFFF" maxlength="7" aria-label="Background colour hex code"></span>
+  </div>
+
+  <div class="group">
+    <label class="label" for="detail">Detail</label>
+    <input type="range" id="detail" min="25" max="90" step="1" value="50">
+  </div>
+
+  <div class="group">
+    <label class="label" for="gap" title="Left: hexagons touch. Right: more space between them">Gap</label>
+    <input type="range" id="gap" min="0" max="100" step="1" value="35">
+  </div>
+
+  <div class="group">
+    <label class="check" id="outlineWrap"><input type="checkbox" id="outline" checked> Outline</label>
+    <label class="check" title="Black parts turn into sharp vectors whenever the artwork is still, so small type stays readable"><input type="checkbox" id="crispBlack"> Crisp black</label>
+    <label class="check"><input type="checkbox" id="loop"> Loop forever</label>
+  </div>
+
+  <div class="spacer"></div>
+  <button id="exportBtn" type="button" aria-expanded="false" aria-controls="exportPanel">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg>
+    Export video
+  </button>
+  <button class="primary" id="play" type="button">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17l14.5-8.5Z"/></svg>
+    Play
+  </button>
+  <div class="export" id="exportPanel" hidden role="dialog" aria-label="Export video">
+    <h2>Export a seamless loop</h2>
+    <div class="row"><label class="label" for="exSize">Size</label>
+      <select id="exSize">
+        <option value="1920x1080">1920 × 1080 · HD</option>
+        <option value="3840x2160" selected>3840 × 2160 · 4K</option>
+        <option value="1080x1080">1080 × 1080 · Square</option>
+        <option value="2160x2160">2160 × 2160 · Square 2K</option>
+        <option value="1080x1920">1080 × 1920 · Vertical</option>
+        <option value="2160x3840">2160 × 3840 · Vertical 4K</option>
+      </select></div>
+    <div class="row"><label class="label" for="exFps">Frame rate</label>
+      <select id="exFps"><option value="30">30 fps</option><option value="60" selected>60 fps</option></select></div>
+    <div class="row"><label class="label" for="exLoops">Loops</label>
+      <select id="exLoops"><option value="1" selected>1 loop</option><option value="2">2 loops</option><option value="3">3 loops</option></select></div>
+    <p class="note" id="exNote"></p>
+    <progress id="exProg" max="1" value="0" hidden></progress>
+    <div class="actions">
+      <button type="button" id="exCancel">Close</button>
+      <button type="button" class="primary" id="exGo">Render MP4</button>
+    </div>
+  </div>
+</header>
+
+<section class="seqbar" id="seqbar" hidden aria-label="Sequence">
+  <span class="label">Sequence</span>
+  <div class="tabs" role="radiogroup" aria-label="Sequence style">
+    <button type="button" role="radio" id="styAlt" aria-checked="true" aria-selected="true">Outline / Fill</button>
+    <button type="button" role="radio" id="styFill" aria-checked="false" aria-selected="false">Fill / Fill</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <label class="btn" for="seqFiles" title="SVG, PNG, JPG or WebP. Pick several at once; they're ordered by file name">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Add files
+  </label>
+  <input type="file" id="seqFiles" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" multiple>
+  <div class="group" id="gridHoldWrap" hidden>
+    <label class="label" for="gridHold">Grid hold</label>
+    <input type="range" id="gridHold" min="0" max="2000" step="50" value="400">
+    <span class="file" id="gridHoldVal" style="font-variant-numeric: tabular-nums; min-width: 4ch">0.4 s</span>
+  </div>
+  <span class="hint" id="seqHint">Odd steps show the outline, even steps fill in.</span>
+</section>
+
+<main class="stage" id="stage">
+  <canvas id="c" aria-label="Your artwork rebuilt from hexagons"></canvas>
+  <div class="drop" id="drop" hidden>Drop your SVG or PNG to rebuild it in hexagons</div>
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <div class="prep" id="prep" hidden role="dialog" aria-modal="true" aria-labelledby="prepTitle">
+    <div class="prep-card">
+      <div class="prep-view">
+        <div class="tabs" role="tablist" aria-label="Preview">
+          <button type="button" role="tab" id="pvHex" aria-selected="true">Hexagons</button>
+          <button type="button" role="tab" id="pvClean" aria-selected="false">Cleaned</button>
+          <button type="button" role="tab" id="pvOrig" aria-selected="false">Original</button>
+        </div>
+        <canvas id="prepCanvas" width="1200" height="900" aria-label="Preview of the prepared image"></canvas>
+      </div>
+      <div class="prep-side">
+        <div>
+          <h2 id="prepTitle">Prepare image</h2>
+          <p class="sub" id="prepSub"></p>
+        </div>
+        <div class="prep-row">
+          <div class="top"><label class="label" for="ppBg">Background</label></div>
+          <select id="ppBg">
+            <option value="auto">Remove automatically</option>
+            <option value="alpha">Use the image's transparency</option>
+            <option value="colour">Remove the edge colour</option>
+            <option value="keep">Keep everything</option>
+          </select>
+        </div>
+        <div class="prep-row">
+          <div class="top"><label class="label" for="ppTol">Background tolerance</label><span class="val" id="ppTolV"></span></div>
+          <input type="range" id="ppTol" min="5" max="120" step="1" value="40">
+        </div>
+        <div class="prep-row">
+          <div class="top"><label class="label" for="ppThr">Threshold</label><span class="val" id="ppThrV"></span></div>
+          <input type="range" id="ppThr" min="5" max="95" step="1" value="35">
+        </div>
+        <div class="prep-row">
+          <div class="top"><label class="label" for="ppCol">Colours</label><span class="val" id="ppColV"></span></div>
+          <input type="range" id="ppCol" min="1" max="9" step="1" value="4">
+        </div>
+        <div class="prep-row">
+          <div class="top"><label class="label" for="ppEdge">Smooth edges</label><span class="val" id="ppEdgeV"></span></div>
+          <input type="range" id="ppEdge" min="0" max="6" step="1" value="2">
+        </div>
+        <label class="check" title="Drops soft grey drop shadows and glows around the artwork"><input type="checkbox" id="ppShadow" checked> Remove soft shadows</label>
+        <p class="prep-note" id="prepNote"></p>
+        <label class="check" id="ppAllWrap" hidden><input type="checkbox" id="ppAll"> Use these settings for the remaining images</label>
+        <div class="prep-actions">
+          <button type="button" id="ppCancel">Skip</button>
+          <button type="button" class="primary" id="ppUse">Use hexagons</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<script>
+(() => {
+  // ---------- Motion settings ----------
+  const HOLD_TOGETHER = 2000;   // ms the artwork stays filled
+  const HOLD_APART    = 2000;   // ms the outline + grid stays
+  const CYCLES        = 3;      // Single mode: breaks apart this many times, then rests (unless Loop forever)
+  const STAGGER       = 450;    // ms spread of start times between hexes
+  const TRAVEL        = 1400;   // ms for hexes to fly and settle before a hold starts
+  // ---------- Look settings ----------
+  const FIT           = 0.62;   // artwork size as a share of the stage
+  const EDGE_SOFTNESS = 1.1;    // soft edge on the filled shapes (in hex radii)
+  const MIN_COVER     = 0.24;   // faintest edge coverage that still gets a hexagon
+  const OUTLINE_WIDTH = 2.4;    // outline thickness, in hex radii
+  const OUTLINE_SIZE  = 0.85;   // outline hexagon size vs the main hexagons
+  const OUTLINE_FADE  = 600;    // ms for an outline to fade in / out
+  const GRID_SIZE     = 0.5;    // hexagon size once out in the background grid
+  const CLEAR_MARGIN  = 0.25;   // gap between the artwork and the grid, in grid spacings
+
+  const SAMPLE = { name: 'MM_Type_2.svg', svg: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg id=\"Layer_1\" data-name=\"Layer 1\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 552.23 707.85\">\n  <defs>\n    <style>\n      .cls-1 {\n        fill: #7d31ee;\n      }\n    <\/style>\n  <\/defs>\n  <path class=\"cls-1\" d=\"M91.38,89.96h-22.75l-5.78-16.06H28.66l-5.78,16.06H.13L34.83,0h21.85l34.7,89.96ZM45.75,26.09l-10.92,30.33h21.85l-10.92-30.33Z\"/>\n  <path class=\"cls-1\" d=\"M171.7,41.77h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.19,6.04,2.19,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.15-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/>\n  <path class=\"cls-1\" d=\"M226.32,26.22h19.92l-26.99,70.43c-2.74,7.28-6.15,12.53-10.22,15.74-4.07,3.21-9.7,4.82-16.9,4.82-4.63,0-8.48-.69-11.57-2.06v-18.51c1.71,1.03,3.45,1.82,5.21,2.38,1.75.56,3.88.83,6.36.83,2.83,0,5.16-.79,7-2.38,1.84-1.59,3.32-3.96,4.43-7.13l.13-.26-26.86-63.87h20.43l14.78,40.1,14.27-40.1Z\"/>\n  <path class=\"cls-1\" d=\"M254.97,116.18V26.22h18.51v6.04c1.54-2.23,3.86-4.05,6.94-5.46,3.08-1.41,6.47-2.12,10.15-2.12,5.48,0,10.39,1.39,14.72,4.18,4.33,2.79,7.69,6.68,10.09,11.69,2.4,5.01,3.6,10.78,3.6,17.29v.51c0,6.51-1.22,12.27-3.66,17.29-2.44,5.01-5.85,8.91-10.22,11.69-4.37,2.78-9.34,4.18-14.91,4.18-3.69,0-6.96-.64-9.83-1.93-2.87-1.29-5.16-2.96-6.88-5.01v31.61h-18.51ZM296.16,69.72c2.53-2.87,3.79-6.66,3.79-11.37v-.51c0-4.71-1.26-8.5-3.79-11.37-2.53-2.87-5.81-4.31-9.83-4.31s-7.31,1.44-9.83,4.31c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.3-1.43,9.83-4.31Z\"/>\n  <path class=\"cls-1\" d=\"M391.46,62.72h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM351.75,42.41c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/>\n  <path class=\"cls-1\" d=\"M13.43,205.79c-4.93-2.87-8.42-6.7-10.47-11.5l14.78-8.87c1.11,2.66,2.93,4.76,5.46,6.3,2.53,1.54,5.25,2.31,8.16,2.31,5.57,0,8.35-1.63,8.35-4.88,0-1.71-1.05-3.06-3.15-4.05-2.1-.98-5.63-1.99-10.6-3.02-6.6-1.29-11.48-3.53-14.65-6.75-3.17-3.21-4.75-7.47-4.75-12.79,0-5.83,2.27-10.49,6.81-14.01,4.54-3.51,10.41-5.27,17.61-5.27,12.25,0,20.69,4.67,25.32,14.01l-13.62,7.71c-1.11-2.23-2.76-4-4.95-5.33-2.18-1.33-4.52-1.99-7-1.99s-4.31.43-5.72,1.29c-1.41.86-2.12,1.93-2.12,3.21,0,1.46.84,2.68,2.51,3.66,1.67.99,4.9,1.91,9.7,2.76,7.11,1.29,12.62,3.47,16.51,6.55,3.9,3.08,5.85,7.5,5.85,13.24,0,6.51-2.38,11.76-7.13,15.74s-11.12,5.98-19.08,5.98c-6.94,0-12.87-1.44-17.8-4.31Z\"/>\n  <path class=\"cls-1\" d=\"M109.63,144.55h19.92l-26.99,70.43c-2.74,7.28-6.15,12.53-10.22,15.74-4.07,3.21-9.7,4.82-16.9,4.82-4.63,0-8.48-.69-11.57-2.06v-18.51c1.71,1.03,3.45,1.82,5.21,2.38,1.75.56,3.88.83,6.36.83,2.83,0,5.16-.79,7-2.38,1.84-1.59,3.32-3.96,4.43-7.13l.13-.26-26.86-63.87h20.43l14.78,40.1,14.27-40.1Z\"/>\n  <path class=\"cls-1\" d=\"M142.08,205.79c-4.93-2.87-8.42-6.7-10.47-11.5l14.78-8.87c1.11,2.66,2.93,4.76,5.46,6.3,2.53,1.54,5.25,2.31,8.16,2.31,5.57,0,8.35-1.63,8.35-4.88,0-1.71-1.05-3.06-3.15-4.05-2.1-.98-5.63-1.99-10.6-3.02-6.6-1.29-11.48-3.53-14.65-6.75-3.17-3.21-4.75-7.47-4.75-12.79,0-5.83,2.27-10.49,6.81-14.01,4.54-3.51,10.41-5.27,17.61-5.27,12.25,0,20.69,4.67,25.32,14.01l-13.62,7.71c-1.11-2.23-2.76-4-4.95-5.33-2.18-1.33-4.52-1.99-7-1.99s-4.31.43-5.72,1.29c-1.41.86-2.12,1.93-2.12,3.21,0,1.46.84,2.68,2.51,3.66,1.67.99,4.9,1.91,9.7,2.76,7.11,1.29,12.62,3.47,16.51,6.55,3.9,3.08,5.85,7.5,5.85,13.24,0,6.51-2.38,11.76-7.13,15.74s-11.12,5.98-19.08,5.98c-6.94,0-12.87-1.44-17.8-4.31Z\"/>\n  <path class=\"cls-1\" d=\"M240.84,160.1h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.19,6.04,2.19,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.15-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/>\n  <path class=\"cls-1\" d=\"M312.68,181.05h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM272.97,160.75c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/>\n  <path class=\"cls-1\" d=\"M324.12,208.3v-63.74h18.38v6.3c1.37-2.14,3.51-3.98,6.43-5.53,2.91-1.54,6.12-2.31,9.64-2.31,8.14,0,13.96,2.87,17.48,8.61,1.71-2.48,4.18-4.54,7.39-6.17,3.21-1.63,6.92-2.44,11.12-2.44,6.85,0,12.17,2.04,15.94,6.1,3.77,4.07,5.65,9.7,5.65,16.9v42.28h-18.38v-38.3c0-3.08-.86-5.53-2.57-7.33-1.71-1.8-3.94-2.7-6.68-2.7s-4.84.92-6.55,2.76c-1.71,1.84-2.57,4.26-2.57,7.26v38.3h-18.51v-38.3c0-3-.86-5.42-2.57-7.26-1.71-1.84-3.9-2.76-6.55-2.76s-4.97.9-6.68,2.7c-1.71,1.8-2.57,4.24-2.57,7.33v38.3h-18.38Z\"/>\n  <path class=\"cls-1\" d=\"M16.45,324c-4.37-2.78-7.78-6.68-10.22-11.69s-3.66-10.77-3.66-17.29v-.51c0-6.51,1.22-12.27,3.66-17.29s5.87-8.91,10.28-11.69c4.41-2.78,9.4-4.18,14.97-4.18,3.6,0,6.79.58,9.57,1.73,2.78,1.16,5.12,2.81,7,4.95v-31.36h18.51v89.96h-18.51v-6.04c-4.11,5.06-9.68,7.58-16.71,7.58-5.57,0-10.54-1.39-14.91-4.18ZM44.98,306.39c2.48-2.87,3.73-6.66,3.73-11.37v-.51c0-4.71-1.24-8.5-3.73-11.37-2.49-2.87-5.74-4.31-9.77-4.31s-7.31,1.44-9.83,4.31c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.28-1.43,9.77-4.31Z\"/>\n  <path class=\"cls-1\" d=\"M141.75,299.38h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM102.04,279.08c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/>\n  <path class=\"cls-1\" d=\"M161.35,324.12c-4.93-2.87-8.42-6.7-10.47-11.5l14.78-8.87c1.11,2.66,2.93,4.76,5.46,6.3,2.53,1.54,5.25,2.31,8.16,2.31,5.57,0,8.35-1.63,8.35-4.88,0-1.71-1.05-3.06-3.15-4.05-2.1-.98-5.63-1.99-10.6-3.02-6.6-1.29-11.48-3.53-14.65-6.75-3.17-3.21-4.75-7.47-4.75-12.79,0-5.83,2.27-10.49,6.81-14.01,4.54-3.51,10.41-5.27,17.61-5.27,12.25,0,20.69,4.67,25.32,14.01l-13.62,7.71c-1.11-2.23-2.76-4-4.95-5.33-2.18-1.33-4.52-1.99-7-1.99s-4.31.43-5.72,1.29c-1.41.86-2.12,1.93-2.12,3.21,0,1.46.84,2.68,2.51,3.66,1.67.99,4.9,1.91,9.7,2.76,7.11,1.29,12.62,3.47,16.51,6.55,3.9,3.08,5.85,7.5,5.85,13.24,0,6.51-2.38,11.76-7.13,15.74s-11.12,5.98-19.08,5.98c-6.94,0-12.87-1.44-17.8-4.31Z\"/>\n  <path class=\"cls-1\" d=\"M218.73,252.22c-2.31-2.31-3.47-5.05-3.47-8.22s1.16-6.02,3.47-8.29c2.31-2.27,5.05-3.41,8.22-3.41s6.02,1.14,8.29,3.41c2.27,2.27,3.41,5.03,3.41,8.29s-1.14,5.91-3.41,8.22c-2.27,2.31-5.04,3.47-8.29,3.47s-5.91-1.16-8.22-3.47ZM236.21,326.63h-18.51v-63.74h18.51v63.74Z\"/>\n  <path class=\"cls-1\" d=\"M260.18,350.28c-5.18-2.74-9.15-6.47-11.89-11.18l16.07-9.9c3.34,5.23,8.31,7.84,14.91,7.84,4.28,0,7.6-1.37,9.96-4.11,2.36-2.74,3.53-6.51,3.53-11.31v-3.08c-3.86,4.88-9.38,7.33-16.58,7.33-5.57,0-10.52-1.33-14.84-3.98-4.33-2.65-7.69-6.43-10.09-11.31-2.4-4.88-3.6-10.49-3.6-16.84v-.26c0-6.34,1.2-11.95,3.6-16.84,2.4-4.88,5.74-8.65,10.02-11.31,4.28-2.65,9.17-3.98,14.65-3.98,3.68,0,7,.64,9.96,1.93,2.96,1.29,5.25,2.91,6.88,4.88v-5.27h18.51v57.7c0,10.79-2.91,19.13-8.74,25-5.83,5.87-13.75,8.8-23.78,8.8-7.2,0-13.39-1.37-18.57-4.11ZM289.74,304.27c2.44-2.74,3.66-6.25,3.66-10.54v-.26c0-4.37-1.22-7.9-3.66-10.6-2.44-2.7-5.68-4.05-9.7-4.05s-7.26,1.35-9.7,4.05-3.66,6.23-3.66,10.6v.26c0,4.29,1.22,7.8,3.66,10.54,2.44,2.74,5.67,4.11,9.7,4.11s7.26-1.37,9.7-4.11Z\"/>\n  <path class=\"cls-1\" d=\"M325.4,326.63v-63.74h18.51v6.3c1.29-2.14,3.47-3.98,6.55-5.53,3.08-1.54,6.47-2.31,10.15-2.31,7.62,0,13.41,2.18,17.35,6.55,3.94,4.37,5.91,10.5,5.91,18.38v40.35h-18.51v-36.63c0-3.68-.99-6.55-2.96-8.61-1.97-2.06-4.58-3.08-7.84-3.08s-5.74,1.05-7.71,3.15c-1.97,2.1-2.96,4.95-2.96,8.55v36.63h-18.51Z\"/>\n  <path class=\"cls-1\" d=\"M459.06,299.38h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM419.35,279.08c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/>\n  <path class=\"cls-1\" d=\"M481.67,324c-4.37-2.78-7.78-6.68-10.22-11.69s-3.66-10.77-3.66-17.29v-.51c0-6.51,1.22-12.27,3.66-17.29s5.87-8.91,10.28-11.69c4.41-2.78,9.4-4.18,14.97-4.18,3.6,0,6.79.58,9.57,1.73,2.78,1.16,5.12,2.81,7,4.95v-31.36h18.51v89.96h-18.51v-6.04c-4.11,5.06-9.68,7.58-16.71,7.58-5.57,0-10.54-1.39-14.91-4.18ZM510.21,306.39c2.48-2.87,3.73-6.66,3.73-11.37v-.51c0-4.71-1.24-8.5-3.73-11.37-2.49-2.87-5.74-4.31-9.77-4.31s-7.31,1.44-9.83,4.31c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.28-1.43,9.77-4.31Z\"/>\n  <path class=\"cls-1\" d=\"M50.12,396.77h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.18,6.04,2.18,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.16-5.4-10.43-5.4-18.83v-24.67H1.03v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/>\n  <path class=\"cls-1\" d=\"M74.03,442.2c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM100.89,424.66c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/>\n  <path class=\"cls-1\" d=\"M161.54,444.96v-63.74h18.38v6.3c1.37-2.14,3.51-3.98,6.43-5.53,2.91-1.54,6.12-2.31,9.64-2.31,8.14,0,13.96,2.87,17.48,8.61,1.71-2.48,4.18-4.54,7.39-6.17,3.21-1.63,6.92-2.44,11.12-2.44,6.85,0,12.17,2.04,15.94,6.1,3.77,4.07,5.65,9.7,5.65,16.9v42.28h-18.38v-38.3c0-3.08-.86-5.53-2.57-7.33-1.71-1.8-3.94-2.7-6.68-2.7s-4.84.92-6.55,2.76c-1.71,1.84-2.57,4.26-2.57,7.26v38.3h-18.51v-38.3c0-3-.86-5.42-2.57-7.26-1.71-1.84-3.9-2.76-6.55-2.76s-4.97.9-6.68,2.7c-1.71,1.8-2.57,4.24-2.57,7.33v38.3h-18.38Z\"/>\n  <path class=\"cls-1\" d=\"M280.8,442.2c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM307.67,424.66c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/>\n  <path class=\"cls-1\" d=\"M376.42,444.96h-20.05l-23.65-63.74h20.18l13.49,40.23,13.49-40.23h20.05l-23.52,63.74Z\"/>\n  <path class=\"cls-1\" d=\"M466.9,417.72h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.3-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM427.19,397.41c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/>\n  <path class=\"cls-1\" d=\"M38.43,563.3h-19.79L0,499.55h19.41l9.64,39.45,9.9-39.45h19.66l10.02,39.45,9.64-39.45h19.41l-18.63,63.74h-19.79l-10.41-42.28-10.41,42.28Z\"/>\n  <path class=\"cls-1\" d=\"M107.57,488.89c-2.31-2.31-3.47-5.05-3.47-8.22s1.16-6.02,3.47-8.29c2.31-2.27,5.05-3.41,8.22-3.41s6.02,1.14,8.29,3.41c2.27,2.27,3.41,5.03,3.41,8.29s-1.14,5.91-3.41,8.22c-2.27,2.31-5.04,3.47-8.29,3.47s-5.91-1.16-8.22-3.47ZM125.05,563.3h-18.51v-63.74h18.51v63.74Z\"/>\n  <path class=\"cls-1\" d=\"M184.04,515.1h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.18,6.04,2.18,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.16-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/>\n  <path class=\"cls-1\" d=\"M195.09,563.3v-89.96h18.51v32.51c1.29-2.14,3.58-3.98,6.88-5.53,3.3-1.54,6.75-2.31,10.35-2.31,7.45,0,13.28,2.21,17.48,6.62,4.2,4.41,6.3,10.56,6.3,18.44v40.23h-18.51v-36.11c0-3.68-1.05-6.64-3.15-8.87-2.1-2.23-4.78-3.34-8.03-3.34s-5.96,1.11-8.1,3.34c-2.14,2.23-3.21,5.18-3.21,8.87v36.11h-18.51Z\"/>\n  <path class=\"cls-1\" d=\"M308.31,560.54c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM335.17,542.99c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/>\n  <path class=\"cls-1\" d=\"M375.27,558.29c-3.94-4.37-5.91-10.49-5.91-18.38v-40.35h18.51v36.63c0,3.69.98,6.55,2.96,8.61,1.97,2.06,4.54,3.08,7.71,3.08s5.76-1.05,7.78-3.15c2.01-2.1,3.02-4.95,3.02-8.55v-36.63h18.51v63.74h-18.51v-6.3c-1.29,2.14-3.47,3.98-6.55,5.53-3.08,1.54-6.47,2.31-10.15,2.31-7.63,0-13.41-2.18-17.35-6.55Z\"/>\n  <path class=\"cls-1\" d=\"M441.96,563.3v-63.74h18.51v8.48c1.54-3,3.9-5.42,7.07-7.26,3.17-1.84,6.55-2.76,10.15-2.76,2.57,0,4.88.3,6.94.9v17.99c-2.83-1.29-5.7-1.93-8.61-1.93-4.63,0-8.38,1.5-11.25,4.5-2.87,3-4.3,6.98-4.3,11.95v31.87h-18.51Z\"/>\n  <path class=\"cls-1\" d=\"M5.27,707.85v-89.96h18.51v6.04c1.54-2.23,3.86-4.05,6.94-5.46,3.08-1.41,6.47-2.12,10.15-2.12,5.48,0,10.39,1.39,14.72,4.18,4.33,2.79,7.69,6.68,10.09,11.7,2.4,5.01,3.6,10.77,3.6,17.29v.51c0,6.51-1.22,12.27-3.66,17.29-2.44,5.01-5.85,8.91-10.22,11.69-4.37,2.78-9.34,4.18-14.91,4.18-3.69,0-6.96-.64-9.83-1.93-2.87-1.29-5.16-2.96-6.88-5.01v31.62H5.27ZM46.46,661.39c2.53-2.87,3.79-6.66,3.79-11.37v-.51c0-4.71-1.26-8.5-3.79-11.37-2.53-2.87-5.81-4.3-9.83-4.3s-7.31,1.44-9.83,4.3c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.3-1.43,9.83-4.31Z\"/>\n  <path class=\"cls-1\" d=\"M93.82,678.87c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM120.68,661.33c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/>\n  <path class=\"cls-1\" d=\"M154.86,681.63v-63.74h18.51v8.48c1.54-3,3.9-5.42,7.07-7.26,3.17-1.84,6.55-2.76,10.15-2.76,2.57,0,4.88.3,6.94.9v17.99c-2.83-1.29-5.7-1.93-8.61-1.93-4.63,0-8.38,1.5-11.25,4.5-2.87,3-4.3,6.98-4.3,11.95v31.87h-18.51Z\"/>\n  <path class=\"cls-1\" d=\"M253.56,633.44h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.18,6.04,2.18,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.16-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/>\n  <path class=\"cls-1\" d=\"M292.24,609.15c-1.37,1.37-2.06,3.26-2.06,5.66v3.08h16.19v15.55h-16.19v48.19h-18.51v-48.19h-11.82v-15.55h11.82v-3.98c0-7.62,2.16-13.49,6.49-17.61,4.33-4.11,10.22-6.17,17.67-6.17,2.48,0,6,.51,10.54,1.54v16.96c-1.71-.51-3.15-.9-4.3-1.16-1.16-.26-2.51-.38-4.05-.38-2.49,0-4.41.69-5.78,2.06Z\"/>\n  <path class=\"cls-1\" d=\"M326.43,678.87c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM353.29,661.33c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/>\n  <path class=\"cls-1\" d=\"M392.61,677.39c-3.43-3.86-5.14-9.42-5.14-16.71v-69.01h18.51v68.37c0,4.03,1.75,6.04,5.27,6.04,1.71,0,3.68-.43,5.91-1.29v16.96c-3.43.94-6.77,1.41-10.02,1.41-6.25,0-11.1-1.93-14.52-5.78Z\"/>\n  <path class=\"cls-1\" d=\"M426.54,607.22c-2.31-2.31-3.47-5.05-3.47-8.22s1.16-6.02,3.47-8.29c2.31-2.27,5.05-3.41,8.22-3.41s6.02,1.14,8.29,3.41c2.27,2.27,3.41,5.03,3.41,8.29s-1.14,5.91-3.41,8.22c-2.27,2.31-5.04,3.47-8.29,3.47s-5.91-1.16-8.22-3.47ZM444.02,681.63h-18.51v-63.74h18.51v63.74Z\"/>\n  <path class=\"cls-1\" d=\"M471.26,678.87c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM498.12,661.33c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/>\n  <path class=\"cls-1\" d=\"M531.67,679.13c-2.4-2.36-3.6-5.21-3.6-8.55s1.2-6.08,3.6-8.48c2.4-2.4,5.22-3.6,8.48-3.6s6.08,1.2,8.48,3.6c2.4,2.4,3.6,5.23,3.6,8.48s-1.2,6.19-3.6,8.55c-2.4,2.36-5.23,3.53-8.48,3.53s-6.08-1.18-8.48-3.53Z\"/>\n<\/svg>" };
+  const SEQ_EXAMPLES = [{"name": "01-A-type-system.svg", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -4 552.23 240\"><path fill=\"#7d31ee\" d=\"M91.38,89.96h-22.75l-5.78-16.06H28.66l-5.78,16.06H.13L34.83,0h21.85l34.7,89.96ZM45.75,26.09l-10.92,30.33h21.85l-10.92-30.33Z\"/><path fill=\"#7d31ee\" d=\"M171.7,41.77h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.19,6.04,2.19,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.15-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/><path fill=\"#7d31ee\" d=\"M226.32,26.22h19.92l-26.99,70.43c-2.74,7.28-6.15,12.53-10.22,15.74-4.07,3.21-9.7,4.82-16.9,4.82-4.63,0-8.48-.69-11.57-2.06v-18.51c1.71,1.03,3.45,1.82,5.21,2.38,1.75.56,3.88.83,6.36.83,2.83,0,5.16-.79,7-2.38,1.84-1.59,3.32-3.96,4.43-7.13l.13-.26-26.86-63.87h20.43l14.78,40.1,14.27-40.1Z\"/><path fill=\"#7d31ee\" d=\"M254.97,116.18V26.22h18.51v6.04c1.54-2.23,3.86-4.05,6.94-5.46,3.08-1.41,6.47-2.12,10.15-2.12,5.48,0,10.39,1.39,14.72,4.18,4.33,2.79,7.69,6.68,10.09,11.69,2.4,5.01,3.6,10.78,3.6,17.29v.51c0,6.51-1.22,12.27-3.66,17.29-2.44,5.01-5.85,8.91-10.22,11.69-4.37,2.78-9.34,4.18-14.91,4.18-3.69,0-6.96-.64-9.83-1.93-2.87-1.29-5.16-2.96-6.88-5.01v31.61h-18.51ZM296.16,69.72c2.53-2.87,3.79-6.66,3.79-11.37v-.51c0-4.71-1.26-8.5-3.79-11.37-2.53-2.87-5.81-4.31-9.83-4.31s-7.31,1.44-9.83,4.31c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.3-1.43,9.83-4.31Z\"/><path fill=\"#7d31ee\" d=\"M391.46,62.72h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM351.75,42.41c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/><path fill=\"#7d31ee\" d=\"M13.43,205.79c-4.93-2.87-8.42-6.7-10.47-11.5l14.78-8.87c1.11,2.66,2.93,4.76,5.46,6.3,2.53,1.54,5.25,2.31,8.16,2.31,5.57,0,8.35-1.63,8.35-4.88,0-1.71-1.05-3.06-3.15-4.05-2.1-.98-5.63-1.99-10.6-3.02-6.6-1.29-11.48-3.53-14.65-6.75-3.17-3.21-4.75-7.47-4.75-12.79,0-5.83,2.27-10.49,6.81-14.01,4.54-3.51,10.41-5.27,17.61-5.27,12.25,0,20.69,4.67,25.32,14.01l-13.62,7.71c-1.11-2.23-2.76-4-4.95-5.33-2.18-1.33-4.52-1.99-7-1.99s-4.31.43-5.72,1.29c-1.41.86-2.12,1.93-2.12,3.21,0,1.46.84,2.68,2.51,3.66,1.67.99,4.9,1.91,9.7,2.76,7.11,1.29,12.62,3.47,16.51,6.55,3.9,3.08,5.85,7.5,5.85,13.24,0,6.51-2.38,11.76-7.13,15.74s-11.12,5.98-19.08,5.98c-6.94,0-12.87-1.44-17.8-4.31Z\"/><path fill=\"#7d31ee\" d=\"M109.63,144.55h19.92l-26.99,70.43c-2.74,7.28-6.15,12.53-10.22,15.74-4.07,3.21-9.7,4.82-16.9,4.82-4.63,0-8.48-.69-11.57-2.06v-18.51c1.71,1.03,3.45,1.82,5.21,2.38,1.75.56,3.88.83,6.36.83,2.83,0,5.16-.79,7-2.38,1.84-1.59,3.32-3.96,4.43-7.13l.13-.26-26.86-63.87h20.43l14.78,40.1,14.27-40.1Z\"/><path fill=\"#7d31ee\" d=\"M142.08,205.79c-4.93-2.87-8.42-6.7-10.47-11.5l14.78-8.87c1.11,2.66,2.93,4.76,5.46,6.3,2.53,1.54,5.25,2.31,8.16,2.31,5.57,0,8.35-1.63,8.35-4.88,0-1.71-1.05-3.06-3.15-4.05-2.1-.98-5.63-1.99-10.6-3.02-6.6-1.29-11.48-3.53-14.65-6.75-3.17-3.21-4.75-7.47-4.75-12.79,0-5.83,2.27-10.49,6.81-14.01,4.54-3.51,10.41-5.27,17.61-5.27,12.25,0,20.69,4.67,25.32,14.01l-13.62,7.71c-1.11-2.23-2.76-4-4.95-5.33-2.18-1.33-4.52-1.99-7-1.99s-4.31.43-5.72,1.29c-1.41.86-2.12,1.93-2.12,3.21,0,1.46.84,2.68,2.51,3.66,1.67.99,4.9,1.91,9.7,2.76,7.11,1.29,12.62,3.47,16.51,6.55,3.9,3.08,5.85,7.5,5.85,13.24,0,6.51-2.38,11.76-7.13,15.74s-11.12,5.98-19.08,5.98c-6.94,0-12.87-1.44-17.8-4.31Z\"/><path fill=\"#7d31ee\" d=\"M240.84,160.1h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.19,6.04,2.19,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.15-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/><path fill=\"#7d31ee\" d=\"M312.68,181.05h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM272.97,160.75c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/><path fill=\"#7d31ee\" d=\"M324.12,208.3v-63.74h18.38v6.3c1.37-2.14,3.51-3.98,6.43-5.53,2.91-1.54,6.12-2.31,9.64-2.31,8.14,0,13.96,2.87,17.48,8.61,1.71-2.48,4.18-4.54,7.39-6.17,3.21-1.63,6.92-2.44,11.12-2.44,6.85,0,12.17,2.04,15.94,6.1,3.77,4.07,5.65,9.7,5.65,16.9v42.28h-18.38v-38.3c0-3.08-.86-5.53-2.57-7.33-1.71-1.8-3.94-2.7-6.68-2.7s-4.84.92-6.55,2.76c-1.71,1.84-2.57,4.26-2.57,7.26v38.3h-18.51v-38.3c0-3-.86-5.42-2.57-7.26-1.71-1.84-3.9-2.76-6.55-2.76s-4.97.9-6.68,2.7c-1.71,1.8-2.57,4.24-2.57,7.33v38.3h-18.38Z\"/><\/svg>"}, {"name": "02-designed-to-move.svg", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 228 552.23 226\"><path fill=\"#7d31ee\" d=\"M16.45,324c-4.37-2.78-7.78-6.68-10.22-11.69s-3.66-10.77-3.66-17.29v-.51c0-6.51,1.22-12.27,3.66-17.29s5.87-8.91,10.28-11.69c4.41-2.78,9.4-4.18,14.97-4.18,3.6,0,6.79.58,9.57,1.73,2.78,1.16,5.12,2.81,7,4.95v-31.36h18.51v89.96h-18.51v-6.04c-4.11,5.06-9.68,7.58-16.71,7.58-5.57,0-10.54-1.39-14.91-4.18ZM44.98,306.39c2.48-2.87,3.73-6.66,3.73-11.37v-.51c0-4.71-1.24-8.5-3.73-11.37-2.49-2.87-5.74-4.31-9.77-4.31s-7.31,1.44-9.83,4.31c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.28-1.43,9.77-4.31Z\"/><path fill=\"#7d31ee\" d=\"M141.75,299.38h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM102.04,279.08c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/><path fill=\"#7d31ee\" d=\"M161.35,324.12c-4.93-2.87-8.42-6.7-10.47-11.5l14.78-8.87c1.11,2.66,2.93,4.76,5.46,6.3,2.53,1.54,5.25,2.31,8.16,2.31,5.57,0,8.35-1.63,8.35-4.88,0-1.71-1.05-3.06-3.15-4.05-2.1-.98-5.63-1.99-10.6-3.02-6.6-1.29-11.48-3.53-14.65-6.75-3.17-3.21-4.75-7.47-4.75-12.79,0-5.83,2.27-10.49,6.81-14.01,4.54-3.51,10.41-5.27,17.61-5.27,12.25,0,20.69,4.67,25.32,14.01l-13.62,7.71c-1.11-2.23-2.76-4-4.95-5.33-2.18-1.33-4.52-1.99-7-1.99s-4.31.43-5.72,1.29c-1.41.86-2.12,1.93-2.12,3.21,0,1.46.84,2.68,2.51,3.66,1.67.99,4.9,1.91,9.7,2.76,7.11,1.29,12.62,3.47,16.51,6.55,3.9,3.08,5.85,7.5,5.85,13.24,0,6.51-2.38,11.76-7.13,15.74s-11.12,5.98-19.08,5.98c-6.94,0-12.87-1.44-17.8-4.31Z\"/><path fill=\"#7d31ee\" d=\"M218.73,252.22c-2.31-2.31-3.47-5.05-3.47-8.22s1.16-6.02,3.47-8.29c2.31-2.27,5.05-3.41,8.22-3.41s6.02,1.14,8.29,3.41c2.27,2.27,3.41,5.03,3.41,8.29s-1.14,5.91-3.41,8.22c-2.27,2.31-5.04,3.47-8.29,3.47s-5.91-1.16-8.22-3.47ZM236.21,326.63h-18.51v-63.74h18.51v63.74Z\"/><path fill=\"#7d31ee\" d=\"M260.18,350.28c-5.18-2.74-9.15-6.47-11.89-11.18l16.07-9.9c3.34,5.23,8.31,7.84,14.91,7.84,4.28,0,7.6-1.37,9.96-4.11,2.36-2.74,3.53-6.51,3.53-11.31v-3.08c-3.86,4.88-9.38,7.33-16.58,7.33-5.57,0-10.52-1.33-14.84-3.98-4.33-2.65-7.69-6.43-10.09-11.31-2.4-4.88-3.6-10.49-3.6-16.84v-.26c0-6.34,1.2-11.95,3.6-16.84,2.4-4.88,5.74-8.65,10.02-11.31,4.28-2.65,9.17-3.98,14.65-3.98,3.68,0,7,.64,9.96,1.93,2.96,1.29,5.25,2.91,6.88,4.88v-5.27h18.51v57.7c0,10.79-2.91,19.13-8.74,25-5.83,5.87-13.75,8.8-23.78,8.8-7.2,0-13.39-1.37-18.57-4.11ZM289.74,304.27c2.44-2.74,3.66-6.25,3.66-10.54v-.26c0-4.37-1.22-7.9-3.66-10.6-2.44-2.7-5.68-4.05-9.7-4.05s-7.26,1.35-9.7,4.05-3.66,6.23-3.66,10.6v.26c0,4.29,1.22,7.8,3.66,10.54,2.44,2.74,5.67,4.11,9.7,4.11s7.26-1.37,9.7-4.11Z\"/><path fill=\"#7d31ee\" d=\"M325.4,326.63v-63.74h18.51v6.3c1.29-2.14,3.47-3.98,6.55-5.53,3.08-1.54,6.47-2.31,10.15-2.31,7.62,0,13.41,2.18,17.35,6.55,3.94,4.37,5.91,10.5,5.91,18.38v40.35h-18.51v-36.63c0-3.68-.99-6.55-2.96-8.61-1.97-2.06-4.58-3.08-7.84-3.08s-5.74,1.05-7.71,3.15c-1.97,2.1-2.96,4.95-2.96,8.55v36.63h-18.51Z\"/><path fill=\"#7d31ee\" d=\"M459.06,299.38h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.31-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.31,16.84-4.31,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM419.35,279.08c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/><path fill=\"#7d31ee\" d=\"M481.67,324c-4.37-2.78-7.78-6.68-10.22-11.69s-3.66-10.77-3.66-17.29v-.51c0-6.51,1.22-12.27,3.66-17.29s5.87-8.91,10.28-11.69c4.41-2.78,9.4-4.18,14.97-4.18,3.6,0,6.79.58,9.57,1.73,2.78,1.16,5.12,2.81,7,4.95v-31.36h18.51v89.96h-18.51v-6.04c-4.11,5.06-9.68,7.58-16.71,7.58-5.57,0-10.54-1.39-14.91-4.18ZM510.21,306.39c2.48-2.87,3.73-6.66,3.73-11.37v-.51c0-4.71-1.24-8.5-3.73-11.37-2.49-2.87-5.74-4.31-9.77-4.31s-7.31,1.44-9.83,4.31c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.28-1.43,9.77-4.31Z\"/><path fill=\"#7d31ee\" d=\"M50.12,396.77h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.18,6.04,2.18,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.16-5.4-10.43-5.4-18.83v-24.67H1.03v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/><path fill=\"#7d31ee\" d=\"M74.03,442.2c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM100.89,424.66c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/><path fill=\"#7d31ee\" d=\"M161.54,444.96v-63.74h18.38v6.3c1.37-2.14,3.51-3.98,6.43-5.53,2.91-1.54,6.12-2.31,9.64-2.31,8.14,0,13.96,2.87,17.48,8.61,1.71-2.48,4.18-4.54,7.39-6.17,3.21-1.63,6.92-2.44,11.12-2.44,6.85,0,12.17,2.04,15.94,6.1,3.77,4.07,5.65,9.7,5.65,16.9v42.28h-18.38v-38.3c0-3.08-.86-5.53-2.57-7.33-1.71-1.8-3.94-2.7-6.68-2.7s-4.84.92-6.55,2.76c-1.71,1.84-2.57,4.26-2.57,7.26v38.3h-18.51v-38.3c0-3-.86-5.42-2.57-7.26-1.71-1.84-3.9-2.76-6.55-2.76s-4.97.9-6.68,2.7c-1.71,1.8-2.57,4.24-2.57,7.33v38.3h-18.38Z\"/><path fill=\"#7d31ee\" d=\"M280.8,442.2c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM307.67,424.66c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/><path fill=\"#7d31ee\" d=\"M376.42,444.96h-20.05l-23.65-63.74h20.18l13.49,40.23,13.49-40.23h20.05l-23.52,63.74Z\"/><path fill=\"#7d31ee\" d=\"M466.9,417.72h-45.24c.6,4.11,2.12,7.37,4.56,9.77,2.44,2.4,5.63,3.6,9.57,3.6,3.34,0,6.04-.66,8.1-1.99,2.06-1.33,3.77-3.36,5.14-6.1l16.19,6.55c-4.97,11.31-14.78,16.96-29.43,16.96-6.43,0-12.1-1.44-17.03-4.3-4.93-2.87-8.76-6.81-11.5-11.82-2.74-5.01-4.11-10.69-4.11-17.03v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3,5.91,0,11.2,1.24,15.87,3.73,4.67,2.49,8.37,6.19,11.12,11.12,2.74,4.93,4.11,10.95,4.11,18.06v5.14ZM427.19,397.41c-2.31,1.8-3.94,4.29-4.88,7.45h26.22c-.69-3-2.16-5.44-4.43-7.33-2.27-1.88-5.03-2.83-8.29-2.83-3.43,0-6.3.9-8.61,2.7Z\"/><\/svg>"}, {"name": "03-with-our-portfolio.svg", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 465 552.23 247\"><path fill=\"#7d31ee\" d=\"M38.43,563.3h-19.79L0,499.55h19.41l9.64,39.45,9.9-39.45h19.66l10.02,39.45,9.64-39.45h19.41l-18.63,63.74h-19.79l-10.41-42.28-10.41,42.28Z\"/><path fill=\"#7d31ee\" d=\"M107.57,488.89c-2.31-2.31-3.47-5.05-3.47-8.22s1.16-6.02,3.47-8.29c2.31-2.27,5.05-3.41,8.22-3.41s6.02,1.14,8.29,3.41c2.27,2.27,3.41,5.03,3.41,8.29s-1.14,5.91-3.41,8.22c-2.27,2.31-5.04,3.47-8.29,3.47s-5.91-1.16-8.22-3.47ZM125.05,563.3h-18.51v-63.74h18.51v63.74Z\"/><path fill=\"#7d31ee\" d=\"M184.04,515.1h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.18,6.04,2.18,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.16-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/><path fill=\"#7d31ee\" d=\"M195.09,563.3v-89.96h18.51v32.51c1.29-2.14,3.58-3.98,6.88-5.53,3.3-1.54,6.75-2.31,10.35-2.31,7.45,0,13.28,2.21,17.48,6.62,4.2,4.41,6.3,10.56,6.3,18.44v40.23h-18.51v-36.11c0-3.68-1.05-6.64-3.15-8.87-2.1-2.23-4.78-3.34-8.03-3.34s-5.96,1.11-8.1,3.34c-2.14,2.23-3.21,5.18-3.21,8.87v36.11h-18.51Z\"/><path fill=\"#7d31ee\" d=\"M308.31,560.54c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM335.17,542.99c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/><path fill=\"#7d31ee\" d=\"M375.27,558.29c-3.94-4.37-5.91-10.49-5.91-18.38v-40.35h18.51v36.63c0,3.69.98,6.55,2.96,8.61,1.97,2.06,4.54,3.08,7.71,3.08s5.76-1.05,7.78-3.15c2.01-2.1,3.02-4.95,3.02-8.55v-36.63h18.51v63.74h-18.51v-6.3c-1.29,2.14-3.47,3.98-6.55,5.53-3.08,1.54-6.47,2.31-10.15,2.31-7.63,0-13.41-2.18-17.35-6.55Z\"/><path fill=\"#7d31ee\" d=\"M441.96,563.3v-63.74h18.51v8.48c1.54-3,3.9-5.42,7.07-7.26,3.17-1.84,6.55-2.76,10.15-2.76,2.57,0,4.88.3,6.94.9v17.99c-2.83-1.29-5.7-1.93-8.61-1.93-4.63,0-8.38,1.5-11.25,4.5-2.87,3-4.3,6.98-4.3,11.95v31.87h-18.51Z\"/><path fill=\"#7d31ee\" d=\"M5.27,707.85v-89.96h18.51v6.04c1.54-2.23,3.86-4.05,6.94-5.46,3.08-1.41,6.47-2.12,10.15-2.12,5.48,0,10.39,1.39,14.72,4.18,4.33,2.79,7.69,6.68,10.09,11.7,2.4,5.01,3.6,10.77,3.6,17.29v.51c0,6.51-1.22,12.27-3.66,17.29-2.44,5.01-5.85,8.91-10.22,11.69-4.37,2.78-9.34,4.18-14.91,4.18-3.69,0-6.96-.64-9.83-1.93-2.87-1.29-5.16-2.96-6.88-5.01v31.62H5.27ZM46.46,661.39c2.53-2.87,3.79-6.66,3.79-11.37v-.51c0-4.71-1.26-8.5-3.79-11.37-2.53-2.87-5.81-4.3-9.83-4.3s-7.31,1.44-9.83,4.3c-2.53,2.87-3.79,6.66-3.79,11.37v.51c0,4.71,1.26,8.5,3.79,11.37,2.53,2.87,5.8,4.31,9.83,4.31s7.3-1.43,9.83-4.31Z\"/><path fill=\"#7d31ee\" d=\"M93.82,678.87c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM120.68,661.33c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/><path fill=\"#7d31ee\" d=\"M154.86,681.63v-63.74h18.51v8.48c1.54-3,3.9-5.42,7.07-7.26,3.17-1.84,6.55-2.76,10.15-2.76,2.57,0,4.88.3,6.94.9v17.99c-2.83-1.29-5.7-1.93-8.61-1.93-4.63,0-8.38,1.5-11.25,4.5-2.87,3-4.3,6.98-4.3,11.95v31.87h-18.51Z\"/><path fill=\"#7d31ee\" d=\"M253.56,633.44h-17.86v24.55c0,2.49.68,4.46,2.06,5.91,1.37,1.46,3.38,2.18,6.04,2.18,1.71,0,3.32-.19,4.82-.58,1.5-.39,3.15-1.05,4.95-1.99v17.35c-4.29,1.54-8.91,2.31-13.88,2.31-7.8,0-13.49-2.08-17.09-6.23-3.6-4.16-5.4-10.43-5.4-18.83v-24.67h-12.72v-15.55h12.72v-13.24l18.51-7.45v20.69h17.86v15.55Z\"/><path fill=\"#7d31ee\" d=\"M292.24,609.15c-1.37,1.37-2.06,3.26-2.06,5.66v3.08h16.19v15.55h-16.19v48.19h-18.51v-48.19h-11.82v-15.55h11.82v-3.98c0-7.62,2.16-13.49,6.49-17.61,4.33-4.11,10.22-6.17,17.67-6.17,2.48,0,6,.51,10.54,1.54v16.96c-1.71-.51-3.15-.9-4.3-1.16-1.16-.26-2.51-.38-4.05-.38-2.49,0-4.41.69-5.78,2.06Z\"/><path fill=\"#7d31ee\" d=\"M326.43,678.87c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM353.29,661.33c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/><path fill=\"#7d31ee\" d=\"M392.61,677.39c-3.43-3.86-5.14-9.42-5.14-16.71v-69.01h18.51v68.37c0,4.03,1.75,6.04,5.27,6.04,1.71,0,3.68-.43,5.91-1.29v16.96c-3.43.94-6.77,1.41-10.02,1.41-6.25,0-11.1-1.93-14.52-5.78Z\"/><path fill=\"#7d31ee\" d=\"M426.54,607.22c-2.31-2.31-3.47-5.05-3.47-8.22s1.16-6.02,3.47-8.29c2.31-2.27,5.05-3.41,8.22-3.41s6.02,1.14,8.29,3.41c2.27,2.27,3.41,5.03,3.41,8.29s-1.14,5.91-3.41,8.22c-2.27,2.31-5.04,3.47-8.29,3.47s-5.91-1.16-8.22-3.47ZM444.02,681.63h-18.51v-63.74h18.51v63.74Z\"/><path fill=\"#7d31ee\" d=\"M471.26,678.87c-4.97-2.87-8.85-6.83-11.63-11.89-2.79-5.05-4.18-10.71-4.18-16.96v-.51c0-6.25,1.39-11.91,4.18-16.96,2.78-5.05,6.66-9.02,11.63-11.89,4.97-2.87,10.58-4.3,16.84-4.3s11.89,1.44,16.9,4.3c5.01,2.87,8.91,6.83,11.7,11.89,2.78,5.06,4.18,10.71,4.18,16.96v.51c0,6.25-1.39,11.91-4.18,16.96-2.79,5.06-6.68,9.02-11.7,11.89-5.01,2.87-10.65,4.3-16.9,4.3s-11.87-1.44-16.84-4.3ZM498.12,661.33c2.48-2.91,3.73-6.68,3.73-11.31v-.51c0-4.63-1.24-8.4-3.73-11.31-2.49-2.91-5.83-4.37-10.02-4.37s-7.52,1.46-9.96,4.37c-2.44,2.91-3.66,6.68-3.66,11.31v.51c0,4.63,1.22,8.4,3.66,11.31,2.44,2.91,5.76,4.37,9.96,4.37s7.54-1.46,10.02-4.37Z\"/><path fill=\"#7d31ee\" d=\"M531.67,679.13c-2.4-2.36-3.6-5.21-3.6-8.55s1.2-6.08,3.6-8.48c2.4-2.4,5.22-3.6,8.48-3.6s6.08,1.2,8.48,3.6c2.4,2.4,3.6,5.23,3.6,8.48s-1.2,6.19-3.6,8.55c-2.4,2.36-5.23,3.53-8.48,3.53s-6.08-1.18-8.48-3.53Z\"/><\/svg>"}];
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  let cvs = $('c'), ctx = cvs.getContext('2d');
+  // Export plumbing: the same engine renders live, or frame by frame onto an off-screen canvas
+  let drawOn = true, exporting = false, forceLoop = false, boundaries = 0, bgFill = null;
+  const ui = {
+    tabSingle: $('tabSingle'), tabSeq: $('tabSeq'), singleUpload: $('singleUpload'),
+    file: $('file'), fileName: $('fileName'), seqbar: $('seqbar'), chips: $('chips'), seqFiles: $('seqFiles'),
+    hexColor: $('hexColor'), origCol: $('origCol'), crispBlack: $('crispBlack'), hexText: $('hexText'), bgColor: $('bgColor'), bgText: $('bgText'),
+    detail: $('detail'), outline: $('outline'), outlineWrap: $('outlineWrap'), loop: $('loop'), play: $('play'),
+    drop: $('drop'), toast: $('toast')
+  };
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let mode = 'single';
+  let single = null;          // art
+  let seq = [];               // [art]
+  let seqIdx = 0;
+  let color = ui.hexColor.value;
+  let W = 0, H = 0, dpr = 1;
+  const scenes = new Map();   // art → built scene (cleared on resize / detail / outline change)
+  let scene = null, prevOutline = null;
+  let phase = 'together', phaseStart = 0, cycle = 0, returning = false, apartAll = false, filled = false, ended = false;
+  let outlineA = 0;
+  const sprites = new Map();
+
+  // ---------- Helpers ----------
+  let toastTimer;
+  function toast(msg) {
+    ui.toast.textContent = msg; ui.toast.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.hidden = true, 6500);
+  }
+  const normHex = v => {
+    v = String(v).trim(); if (!v.startsWith('#')) v = '#' + v;
+    if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + [...v.slice(1)].map(c => c + c).join('');
+    return /^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : null;
+  };
+  const store = {
+    get(k) { try { return localStorage.getItem('hexstudio.' + k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem('hexstudio.' + k, v); } catch {} }
+  };
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+  // ---------- SVG → art ----------
+  function svgToArt(text, name) {
+    return new Promise((resolve, reject) => {
+      let doc;
+      try { doc = new DOMParser().parseFromString(text, 'image/svg+xml'); } catch { doc = null; }
+      const svg = doc && doc.documentElement;
+      if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror'))
+        return reject(`${name} isn't a readable SVG. Export it again as .svg and re-upload.`);
+      let vw, vh;
+      const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { vw = vb[2]; vh = vb[3]; }
+      else {
+        vw = parseFloat(svg.getAttribute('width')) || 0; vh = parseFloat(svg.getAttribute('height')) || 0;
+        if (!(vw > 0 && vh > 0)) return reject(`${name} has no size set. Give the artboard a width and height (or a viewBox), export again and re-upload.`);
+        svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+      }
+      const scale = 2400 / Math.max(vw, vh);
+      svg.setAttribute('width', vw * scale); svg.setAttribute('height', vh * scale);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+      // Words that stay crisp (never hexagons) and fade in together
+      const words = findKeepWords(svg);
+      const ser = () => new XMLSerializer().serializeToString(svg);
+      const full = ser();
+      let mainSrc = full, wordsSrc = null;
+      if (words.length) {
+        words.forEach(el => el.setAttribute('data-hexkeep', ''));
+        // Hexagon artwork: everything except the words
+        const prev = words.map(el => el.getAttribute('display'));
+        words.forEach(el => el.setAttribute('display', 'none'));
+        mainSrc = ser();
+        words.forEach((el, i) => prev[i] === null ? el.removeAttribute('display') : el.setAttribute('display', prev[i]));
+        // Word layer: only the words, everything else hidden but still laid out
+        const clone = svg.cloneNode(true);
+        clone.setAttribute('visibility', 'hidden');
+        clone.querySelectorAll('[data-hexkeep]').forEach(el => el.setAttribute('visibility', 'visible'));
+        wordsSrc = new XMLSerializer().serializeToString(clone);
+      }
+      const toImg = src => new Promise((res, rej) => {
+        const u = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+        const im = new Image(); im.onload = () => res({ im, u }); im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u;
+      });
+      Promise.all([toImg(full), mainSrc === full ? null : toImg(mainSrc), wordsSrc ? toImg(wordsSrc) : null]).then(([f, m, w]) => {
+        resolve({ img: m ? m.im : f.im, url: f.u, wordsImg: w ? w.im : null,
+          words: words.map(el => wordLabel(el)), w: vw, h: vh, name, text: svg.querySelector('text') !== null });
+      }).catch(() => reject(`${name} couldn't be drawn. Export it again with shapes only (outline any text) and re-upload.`));
+    });
+  }
+
+  // ---------- Words kept crisp ----------
+  // Found as live text, or as a layer / group / shape named with the word (id, Illustrator data-name,
+  // Inkscape label, aria-label or <title>). Illustrator escapes like _x2D_ (a hyphen) are decoded.
+  const KEEP_WORDS = ['PEGOZAFERMIN', 'ENICEPTATIDE', 'PETRELINTIDE', 'CT-996'];
+  const normWord = v => String(v || '').replace(/_x([0-9a-f]{2,4})_/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))
+    .toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const KEEP_KEYS = KEEP_WORDS.map(normWord);
+  const nameIsWord = v => { const n = normWord(v); return !!n && KEEP_KEYS.some(k => n === k || (n.startsWith(k) && /^\d{1,2}$/.test(n.slice(k.length)))); };
+  function wordLabel(el) {
+    const names = [el.getAttribute('id'), el.getAttribute('data-name'), el.getAttribute('inkscape:label'), el.getAttribute('aria-label'), el.textContent];
+    for (const v of names) { const n = normWord(v); const k = KEEP_KEYS.findIndex(k => n.includes(k)); if (k >= 0) return KEEP_WORDS[k]; }
+    return 'word';
+  }
+  function findKeepWords(svg) {
+    const hits = [];
+    for (const el of svg.querySelectorAll('*')) {
+      const tag = el.localName;
+      if (tag === 'defs' || tag === 'title' || tag === 'style' || el.closest('defs')) continue;
+      if (hits.some(h => h.contains(el))) continue;
+      let hit = ['id', 'data-name', 'inkscape:label', 'aria-label', 'serif:id'].some(a => nameIsWord(el.getAttribute(a)));
+      if (!hit) { const t = [...el.children].find(c => c.localName === 'title'); if (t && nameIsWord(t.textContent)) hit = true; }
+      if (!hit && (tag === 'tspan' || (tag === 'text' && !el.querySelector('tspan')))) {
+        const n = normWord(el.textContent); hit = KEEP_KEYS.some(k => n.includes(k));
+      }
+      if (hit) hits.push(el);
+    }
+    return hits;
+  }
+  const readText = f => new Promise((res, rej) => {
+    const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => rej(`Couldn't read ${f.name}. Try uploading it again.`); fr.readAsText(f);
+  });
+  // PNG / JPG / WebP: used as pixels. Transparency is read as-is; a solid background is ignored
+  // the same way as for SVGs. (Named words can't be found in pixels, so that's SVG-only.)
+  const isSvg = f => /\.svg$/i.test(f.name) || f.type === 'image/svg+xml';
+  const isRaster = f => /\.(png|jpe?g|webp)$/i.test(f.name) || /^image\/(png|jpeg|webp)$/.test(f.type);
+  function loadRaster(f) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(f), img = new Image();
+      img.onload = () => {
+        if (!img.naturalWidth || !img.naturalHeight) { URL.revokeObjectURL(url); return reject(`${f.name} has no size. Export it again and re-upload.`); }
+        resolve(img);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(`${f.name} couldn't be opened. Save it again as PNG and re-upload.`); };
+      img.src = url;
+    });
+  }
+
+  // ================= Prepare image (PNG / JPG / WebP) =================
+  // Turns pixels into clean, flat shapes like an SVG: background removed, soft edges and
+  // compression noise cleaned up, colours flattened to a small palette. Previewed as hexagons.
+  const PREP_RES = 1400;                      // working resolution (longest side)
+  const pp = {
+    el: $('prep'), cv: $('prepCanvas'), sub: $('prepSub'), note: $('prepNote'),
+    bg: $('ppBg'), shadow: $('ppShadow'), tol: $('ppTol'), thr: $('ppThr'), col: $('ppCol'), edge: $('ppEdge'),
+    tolV: $('ppTolV'), thrV: $('ppThrV'), colV: $('ppColV'), edgeV: $('ppEdgeV'),
+    all: $('ppAll'), allWrap: $('ppAllWrap'), use: $('ppUse'), cancel: $('ppCancel'),
+    tabs: { hex: $('pvHex'), clean: $('pvClean'), orig: $('pvOrig') }
+  };
+  let ppState = null, ppView = 'hex', ppTimer = 0, ppShared = null;
+
+  // Read the source once at working size
+  function rasterSource(img) {
+    const sc = PREP_RES / Math.max(img.naturalWidth, img.naturalHeight);
+    const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    // Analyse: transparency present? border colour? colour count?
+    let transp = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 200) transp++;
+    const border = [];
+    const push = (x, y) => { const q = (y * w + x) * 4; if (d[q + 3] > 200) border.push([d[q], d[q + 1], d[q + 2]]); };
+    for (let x = 0; x < w; x += 2) { push(x, 0); push(x, h - 1); }
+    for (let y = 0; y < h; y += 2) { push(0, y); push(w - 1, y); }
+    const med = k => { const v = border.map(b => b[k]).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 255; };
+    const bgc = [med(0), med(1), med(2)];
+    const hasAlpha = transp / (w * h) > 0.02;
+    return { img, w, h, d, bgc, hasAlpha, borderSolid: border.length > (w + h) * 0.5 };
+  }
+
+  const smooth = (e0, e1, v) => { const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  function boxBlur(a, w, h, rad) {
+    if (rad < 1) return a;
+    const t = new Float32Array(a.length), o = new Float32Array(a.length), n = 2 * rad + 1;
+    for (let y = 0; y < h; y++) {
+      let acc = 0; const row = y * w;
+      for (let x = -rad; x <= rad; x++) acc += a[row + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        t[row + x] = acc / n;
+        acc += a[row + Math.min(w - 1, x + rad + 1)] - a[row + Math.max(0, x - rad)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let y = -rad; y <= rad; y++) acc += t[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        o[y * w + x] = acc / n;
+        acc += t[Math.min(h - 1, y + rad + 1) * w + x] - t[Math.max(0, y - rad) * w + x];
+      }
+    }
+    return o;
+  }
+
+  // Palette: weighted k-means over a colour histogram. Common colours win; the thin blends
+  // along anti-aliased edges are rare, so they can't take a slot of their own.
+  function palette(src, mask, k) {
+    const { d } = src, H = new Map();
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] <= 0.5) continue;
+      const q = i * 4, key = ((d[q] >> 3) << 10) | ((d[q + 1] >> 3) << 5) | (d[q + 2] >> 3);
+      const e = H.get(key); if (e) { e[0] += d[q]; e[1] += d[q + 1]; e[2] += d[q + 2]; e[3]++; } else H.set(key, [d[q], d[q + 1], d[q + 2], 1]);
+    }
+    if (!H.size) return [];
+    const bins = [...H.values()].map(e => [e[0] / e[3], e[1] / e[3], e[2] / e[3], e[3]]);
+    bins.sort((x, y) => y[3] - x[3]);
+    const B = bins.slice(0, 4000);
+    const dist = (x, y) => (x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2;
+    const C = [B[0].slice(0, 3)];
+    while (C.length < k) {
+      let best = null, bs = 0;
+      for (const bn of B) {
+        let m = Infinity; for (const c of C) m = Math.min(m, dist(bn, c));
+        const score = bn[3] * m;
+        if (score > bs) { bs = score; best = bn; }
+      }
+      if (!best || bs <= 0) break;
+      let m = Infinity; for (const c of C) m = Math.min(m, dist(best, c));
+      if (m < 100) break;
+      C.push(best.slice(0, 3));
+    }
+    for (let it = 0; it < 10; it++) {
+      const S = C.map(() => [0, 0, 0, 0]);
+      for (const bn of B) {
+        let bi = 0, bd = Infinity;
+        for (let c = 0; c < C.length; c++) { const dd = dist(bn, C[c]); if (dd < bd) { bd = dd; bi = c; } }
+        const t = S[bi]; t[0] += bn[0] * bn[3]; t[1] += bn[1] * bn[3]; t[2] += bn[2] * bn[3]; t[3] += bn[3];
+      }
+      S.forEach((t, c) => { if (t[3]) C[c] = [t[0] / t[3], t[1] / t[3], t[2] / t[3]]; });
+    }
+    return C.map(c => c.map(Math.round));
+  }
+
+  // Suggest how many colours the image really has (merging near-duplicates and tiny clusters)
+  function suggestColours(src) {
+    const { d, bgc } = src, n = src.w * src.h, m = new Float32Array(n), bgL = (bgc[0] + bgc[1] + bgc[2]) / 3;
+    let total = 0;
+    for (let i = 0, q = 0; i < n; i++, q += 4) {
+      const R = d[q], G = d[q + 1], B = d[q + 2], al = d[q + 3];
+      const neutral = Math.max(R, G, B) - Math.min(R, G, B) < 28, L = (R + G + B) / 3;
+      const ok = src.hasAlpha ? al > 40 && !(neutral && al < 180)
+        : al > 128 && Math.abs(R - bgc[0]) + Math.abs(G - bgc[1]) + Math.abs(B - bgc[2]) > 90 && !(neutral && L < bgL && L > bgL * 0.42);
+      if (ok) { m[i] = 1; total++; }
+    }
+    if (!total) return 3;
+    const C = palette(src, m, 8), cnt = new Array(C.length).fill(0);
+    const step = Math.max(1, Math.floor(total / 40000));
+    for (let i = 0, j = 0; i < n; i++) {
+      if (!m[i] || (j++ % step)) continue;
+      const q = i * 4; let bi = 0, bd = Infinity;
+      for (let c = 0; c < C.length; c++) { const dd = (d[q] - C[c][0]) ** 2 + (d[q + 1] - C[c][1]) ** 2 + (d[q + 2] - C[c][2]) ** 2; if (dd < bd) { bd = dd; bi = c; } }
+      cnt[bi]++;
+    }
+    const sum = cnt.reduce((x, y) => x + y, 0) || 1;
+    // clusters by size; small ones (edge blends, noise) and near-duplicates don't count
+    const order = C.map((c, i) => [c, cnt[i] / sum]).sort((x, y) => y[1] - x[1]);
+    const keep = [];
+    for (const [c, share] of order) {
+      if (share < 0.04) continue;
+      if (keep.some(k => Math.abs(k[0] - c[0]) + Math.abs(k[1] - c[1]) + Math.abs(k[2] - c[2]) < 80)) continue;
+      keep.push(c);
+    }
+    return Math.max(1, Math.min(8, keep.length));
+  }
+
+  // The cleaning pipeline: returns a canvas of flat, clean shapes
+  function prepare(src, o) {
+    const { w, h, d, bgc } = src, n = w * h;
+    let mode = o.bg === 'auto' ? (src.hasAlpha ? 'alpha' : src.borderSolid ? 'colour' : 'keep') : o.bg;
+    // 1. how much each pixel belongs to the artwork (0..1)
+    const a = new Float32Array(n), tol = o.tol, bgL = (bgc[0] + bgc[1] + bgc[2]) / 3;
+    for (let i = 0, q = 0; i < n; i++, q += 4) {
+      const al = d[q + 3] / 255, R = d[q], G = d[q + 1], B = d[q + 2];
+      const neutral = Math.max(R, G, B) - Math.min(R, G, B) < 28, L = (R + G + B) / 3;
+      if (mode === 'alpha' || mode === 'keep') {
+        // a shadow / glow on transparency: neutral and only partly opaque
+        // presence: anything from ~40% opacity up counts fully, so semi-transparent fills survive
+        a[i] = o.shadow && mode === 'alpha' && neutral && al < 0.7 ? 0 : (mode === 'alpha' ? Math.min(1, al / 0.4) : al);
+      } else {
+        const dist = Math.sqrt((R - bgc[0]) ** 2 + (G - bgc[1]) ** 2 + (B - bgc[2]) ** 2);
+        // a shadow on a light background: neutral grey, darker than the background but not near-black
+        const shadow = o.shadow && neutral && L < bgL && L > bgL * 0.42;
+        a[i] = shadow ? 0 : al * smooth(tol * 0.55, tol, dist);
+      }
+    }
+    // 2. smooth, then threshold with a narrow ramp: clean anti-aliased edges, specks gone
+    const rad = Math.round(o.edge * PREP_RES / 900);
+    const b = boxBlur(a, w, h, rad), thr = o.thr / 100, soft = 0.06;
+    const mask = new Float32Array(n);
+    for (let i = 0; i < n; i++) mask[i] = smooth(thr - soft, thr + soft, b[i]);
+    // 3. colours: snap to a palette, then a small majority filter to clear noisy pixels
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    const g = out.getContext('2d'), id = g.createImageData(w, h), od = id.data;
+    const keepAll = o.col >= 9;
+    const P = keepAll ? null : palette(src, mask, o.col);
+    let lab = null;
+    if (P && P.length) {
+      lab = new Uint8Array(n);
+      for (let i = 0, q = 0; i < n; i++, q += 4) {
+        if (mask[i] <= 0.01) continue;
+        let bi = 0, bd = Infinity;
+        for (let c = 0; c < P.length; c++) { const dd = (d[q] - P[c][0]) ** 2 + (d[q + 1] - P[c][1]) ** 2 + (d[q + 2] - P[c][2]) ** 2; if (dd < bd) { bd = dd; bi = c; } }
+        lab[i] = bi;
+      }
+      if (P.length > 1) {
+        const l2 = new Uint8Array(lab), cnt = new Uint16Array(P.length);
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x; if (mask[i] <= 0.01) continue;
+          cnt.fill(0);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = i + dy * w + dx; if (mask[j] > 0.01) cnt[lab[j]]++; }
+          let bc = lab[i], bn = cnt[bc];
+          for (let c = 0; c < P.length; c++) if (cnt[c] > bn) { bn = cnt[c]; bc = c; }
+          l2[i] = bc;
+        }
+        lab = l2;
+      }
+    }
+    // Real transparency is kept, flattened per colour (a 40% fill stays a flat 40%; soft glows don't fuzz)
+    let opa = null;
+    if (mode === 'alpha' && lab) {
+      const hist = P.map(() => new Uint32Array(26));
+      for (let i = 0; i < n; i++) if (mask[i] > 0.5) hist[lab[i]][Math.round(d[i * 4 + 3] / 255 * 25)]++;
+      opa = hist.map(hh => { let tot = 0; for (const v of hh) tot += v; let acc = 0; for (let k = 0; k < 26; k++) { acc += hh[k]; if (acc >= tot * 0.6) return Math.max(0.05, k / 25); } return 1; });
+    }
+    for (let i = 0, q = 0; i < n; i++, q += 4) {
+      const m = mask[i]; if (m <= 0.01) continue;
+      if (lab) { const c = P[lab[i]]; od[q] = c[0]; od[q + 1] = c[1]; od[q + 2] = c[2]; }
+      else { od[q] = d[q]; od[q + 1] = d[q + 1]; od[q + 2] = d[q + 2]; }
+      // inside a shape keep its own opacity (a 40% fill stays 40%); edges are handled by the mask
+      const op = opa ? opa[lab[i]] : (mode === 'alpha' && !lab ? Math.max(0.05, d[q + 3] / 255) : 1);
+      od[q + 3] = Math.round(255 * m * op);
+    }
+    g.putImageData(id, 0, 0);
+    return { canvas: out, mode, palette: P };
+  }
+
+  // Preview: the cleaned image sampled onto hexagons at the current Detail and Gap
+  function drawPrep() {
+    if (!ppState) return;
+    const cv = pp.cv, g = cv.getContext('2d'), W2 = cv.width, H2 = cv.height;
+    g.clearRect(0, 0, W2, H2);
+    const { src, res } = ppState;
+    const s = Math.min(W2 * 0.86 / src.w, H2 * 0.86 / src.h), aw = src.w * s, ah = src.h * s, ox = (W2 - aw) / 2, oy = (H2 - ah) / 2;
+    if (ppView === 'orig') { g.drawImage(src.img, ox, oy, aw, ah); return; }
+    if (ppView === 'clean') { g.drawImage(res.canvas, ox, oy, aw, ah); return; }
+    const t = document.createElement('canvas'); t.width = W2; t.height = H2;
+    const tg = t.getContext('2d', { willReadFrequently: true }); tg.drawImage(res.canvas, ox, oy, aw, ah);
+    const td = tg.getImageData(0, 0, W2, H2).data;
+    const r = Math.max(1.6, Math.sqrt(aw * ah) / (5 * +ui.detail.value)), colW = Math.sqrt(3) * r, rowH = 1.5 * r;
+    const fit = hexGap === 0 ? 1.03 : 1 - 0.55 * (hexGap / 100), rr = r * fit;
+    const hexPath = (cx, cy, rad) => { g.beginPath(); for (let i = 0; i < 6; i++) { const an = Math.PI / 180 * (60 * i - 30); g.lineTo(cx + rad * Math.cos(an), cy + rad * Math.sin(an)); } g.closePath(); };
+    for (let row = 0, yy = 0; yy < H2; row++, yy = row * rowH) {
+      const xo = (row % 2) ? colW / 2 : 0;
+      for (let xx = xo; xx < W2; xx += colW) {
+        const ix = Math.round(xx), iy = Math.round(yy); if (ix >= W2 || iy >= H2) continue;
+        const q = (iy * W2 + ix) * 4, al = td[q + 3]; if (al < 60) continue;
+        g.globalAlpha = Math.min(1, al / 255 + 0.1);
+        g.fillStyle = useOrig ? `rgb(${td[q]},${td[q + 1]},${td[q + 2]})` : color;
+        hexPath(xx, yy, rr); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  function readPrepUI() {
+    return { bg: pp.bg.value, shadow: pp.shadow.checked, tol: +pp.tol.value, thr: +pp.thr.value, col: +pp.col.value, edge: +pp.edge.value };
+  }
+  function labelPrep(o, res) {
+    pp.tolV.textContent = o.tol; pp.thrV.textContent = o.thr + '%';
+    pp.colV.textContent = o.col >= 9 ? 'All' : o.col; pp.edgeV.textContent = o.edge ? o.edge : 'Off';
+    const modeTxt = { alpha: 'using the image’s transparency', colour: `removing the background colour (rgb ${ppState.src.bgc.join(', ')})`, keep: 'keeping the whole image' }[res.mode];
+    pp.note.textContent = `Background: ${modeTxt}. ${o.col >= 9 ? 'All original colours kept.' : `Flattened to ${res.palette ? res.palette.length : 0} colour${res.palette && res.palette.length === 1 ? '' : 's'}.`}`;
+    pp.tol.disabled = res.mode !== 'colour';
+  }
+  function updatePrep() {
+    if (!ppState) return;
+    const o = readPrepUI();
+    ppState.res = prepare(ppState.src, o);
+    ppState.opts = o;
+    labelPrep(o, ppState.res);
+    drawPrep();
+  }
+  function setPrepUI(o) { pp.bg.value = o.bg; pp.shadow.checked = o.shadow !== false; pp.tol.value = o.tol; pp.thr.value = o.thr; pp.col.value = o.col; pp.edge.value = o.edge; }
+  [pp.bg, pp.shadow, pp.tol, pp.thr, pp.col, pp.edge].forEach(el => el.addEventListener('input', () => { clearTimeout(ppTimer); ppTimer = setTimeout(updatePrep, 90); }));
+  function setPView(v) {
+    ppView = v;
+    for (const [k, b] of Object.entries(pp.tabs)) b.setAttribute('aria-selected', k === v);
+    drawPrep();
+  }
+  pp.tabs.hex.addEventListener('click', () => setPView('hex'));
+  pp.tabs.clean.addEventListener('click', () => setPView('clean'));
+  pp.tabs.orig.addEventListener('click', () => setPView('orig'));
+
+  // Open the panel for one image; resolves with the prepared art, or null if skipped
+  function prepRaster(img, name, opts, pos) {
+    return new Promise(resolve => {
+      const src = rasterSource(img);
+      const o = opts || autoOpts(src);
+      ppState = { src, opts: o, res: null };
+      setPrepUI(o);
+      pp.sub.textContent = name + (pos ? ` · image ${pos[0]} of ${pos[1]}` : '');
+      pp.allWrap.hidden = !(pos && pos[0] < pos[1]); pp.all.checked = false;
+      pp.el.hidden = false;
+      updatePrep();
+      setTimeout(() => pp.use.focus(), 0);
+      const done = async ok => {
+        pp.use.onclick = pp.cancel.onclick = null; document.removeEventListener('keydown', onKey);
+        pp.el.hidden = true;
+        if (!ok) { ppState = null; return resolve(null); }
+        const st = ppState; ppState = null;
+        if (pp.all.checked) ppShared = st.opts;
+        const blob = await new Promise(r => st.res.canvas.toBlob(r, 'image/png'));
+        resolve({ img: st.res.canvas, url: URL.createObjectURL(blob), srcImg: img, prep: st.opts,
+          wordsImg: null, words: [], w: st.src.w, h: st.src.h, name, text: false, raster: true });
+      };
+      const onKey = e => { if (e.key === 'Escape') done(false); };
+      document.addEventListener('keydown', onKey);
+      pp.use.onclick = () => done(true);
+      pp.cancel.onclick = () => done(false);
+    });
+  }
+  const autoOpts = src => ({ bg: 'auto', shadow: true, tol: 40, thr: 45, col: suggestColours(src), edge: 2 });
+  async function quickPrep(img, name, opts) {
+    const src = rasterSource(img); opts = opts || autoOpts(src);
+    const res = prepare(src, opts);
+    const blob = await new Promise(r => res.canvas.toBlob(r, 'image/png'));
+    return { img: res.canvas, url: URL.createObjectURL(blob), srcImg: img, prep: opts, wordsImg: null, words: [], w: src.w, h: src.h, name, text: false, raster: true };
+  }
+  async function readjust(art) {
+    const fresh = await prepRaster(art.srcImg, art.name, art.prep, null);
+    if (!fresh) return;
+    Object.assign(art, fresh);
+    if (mode === 'single' && art === single) setSingleLabel();
+    renderChips(); start();
+  }
+
+  async function filesToArts(files) {
+    const list = [...files].filter(f => isSvg(f) || isRaster(f));
+    const skipped = files.length - list.length;
+    list.sort((a, b) => natural(a.name, b.name));
+    const arts = [];
+    const rasters = list.filter(isRaster).length; let ri = 0;
+    ppShared = null;
+    for (const f of list) {
+      try {
+        if (isSvg(f)) arts.push(await svgToArt(await readText(f), f.name));
+        else {
+          const img = await loadRaster(f); ri++;
+          // Straight in, cleaned automatically; Adjust image is there if it needs tweaking
+          const art = await quickPrep(img, f.name, ppShared);
+          if (art) arts.push(art);
+        }
+      } catch (e) { toast(String(e)); }
+    }
+    if (skipped) toast(`${skipped} file${skipped > 1 ? 's were' : ' was'} skipped. Use SVG, PNG, JPG or WebP files.`);
+    return arts;
+  }
+
+  // ---------- Sprite ----------
+  // Colours from the SVG are stored as 6 bits per channel; -1 means "use the chosen hexagon colour"
+  let useOrig = false, hexGap = 35;   // hexGap: 0 = hexagons touch … 100 = widest spacing
+  const colCss = k => `rgb(${((k >> 12) & 63) * 4 + 2},${((k >> 6) & 63) * 4 + 2},${(k & 63) * 4 + 2})`;
+  function sprite(r, k) {
+    const fill = useOrig && k >= 0 ? colCss(k) : color;
+    const key = r.toFixed(3) + fill + dpr + '|' + hexGap;
+    let sp = sprites.get(key);
+    if (sp) return sp;
+    // Gap 0: hexagons a hair oversized so neighbours meet with no seam. Higher: they shrink apart.
+    const fit = hexGap === 0 ? 1 + 0.4 / (r * dpr) : 1 - 0.55 * (hexGap / 100);
+    const size = Math.ceil(r * 2 * dpr * Math.max(1, fit)) + 2;
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'), m = size / 2, rr = Math.max(0.6, r * dpr * fit);
+    g.beginPath();
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
+    g.closePath(); g.fillStyle = fill; g.fill();
+    sp = { c, size }; sprites.set(key, sp); return sp;
+  }
+
+  // ---------- Scene build: art → hexes, outline, grid ----------
+  function hexRadius(art) {
+    if (mode === 'seq') return Math.max(1.1, Math.sqrt(W * H) * FIT / (7.15 * +ui.detail.value));  // same size across the sequence
+    const s = Math.min(W * FIT / art.w, H * FIT / art.h);
+    return Math.max(1.1, Math.sqrt(art.w * s * art.h * s) / (5 * +ui.detail.value));
+  }
+
+  function buildScene(art, baseOnly) {
+    const s = Math.min(W * FIT / art.w, H * FIT / art.h);
+    const aw = art.w * s, ah = art.h * s, ox = (W - aw) / 2, oy = (H - ah) / 2;
+    const off = document.createElement('canvas'); off.width = W; off.height = H;
+    const o = off.getContext('2d', { willReadFrequently: true });
+    o.drawImage(art.img, ox, oy, aw, ah);
+    const px = o.getImageData(0, 0, W, H).data;
+
+    // Mask: alpha, or difference from a solid background if the artwork has one
+    const M = new Uint8Array(W * H);
+    const ac = [[ox + 1, oy + 1], [ox + aw - 2, oy + 1], [ox + 1, oy + ah - 2], [ox + aw - 2, oy + ah - 2]]
+      .map(([cx, cy]) => (Math.round(cy) * W + Math.round(cx)) * 4);
+    const solidBg = ac.every(i => px[i + 3] > 200);
+    const [br, bgc, bb] = solidBg ? [px[ac[0]], px[ac[0] + 1], px[ac[0] + 2]] : [0, 0, 0];
+    let filledPx = 0;
+    for (let i = 0, p = 0; i < M.length; i++, p += 4) {
+      const inside = solidBg
+        ? px[p + 3] > 128 && (Math.abs(px[p] - br) + Math.abs(px[p + 1] - bgc) + Math.abs(px[p + 2] - bb)) > 90
+        : px[p + 3] > 12;             // semi-transparent shapes count; their opacity is applied per hexagon
+      if (inside) { M[i] = 1; filledPx++; }
+    }
+    // Keep-out area also covers the crisp words, so the grid never lands on them
+    let K = M;
+    if (art.wordsImg) {
+      const wc = document.createElement('canvas'); wc.width = W; wc.height = H;
+      const wx = wc.getContext('2d', { willReadFrequently: true });
+      wx.drawImage(art.wordsImg, ox, oy, aw, ah);
+      const wd = wx.getImageData(0, 0, W, H).data;
+      K = new Uint8Array(M);
+      for (let i = 0, p = 3; i < K.length; i++, p += 4) if (wd[p] > 12) K[i] = 1;
+    }
+    if (filledPx < 20 && !art.wordsImg) return { empty: true, art };
+
+    const inAt = (fx, fy) => { const ix = Math.round(fx), iy = Math.round(fy); return ix >= 0 && iy >= 0 && ix < W && iy < H ? M[iy * W + ix] : 0; };
+    const inK = (fx, fy) => { const ix = Math.round(fx), iy = Math.round(fy); return ix >= 0 && iy >= 0 && ix < W && iy < H ? K[iy * W + ix] : 0; };
+    const ring = (n, rad, rot = 0) => Array.from({ length: n }, (_, a) => { const th = (a / n) * Math.PI * 2 + rot; return [Math.cos(th) * rad, Math.sin(th) * rad]; });
+
+    const r = hexRadius(art);
+    const colW = Math.sqrt(3) * r, rowH = 1.5 * r;
+    const pad = r * 4, x0 = ox - pad, x1 = ox + aw + pad, y0 = oy - pad, y1 = oy + ah + pad;
+    const lattice = fn => {
+      const rStart = Math.max(0, Math.floor(y0 / rowH)), rEnd = Math.ceil(y1 / rowH);
+      for (let row = rStart; row <= rEnd; row++) {
+        const yy = row * rowH, xo = (row % 2) ? colW / 2 : 0;
+        for (let xx = xo + Math.max(0, Math.floor((x0 - xo) / colW)) * colW; xx <= x1; xx += colW) fn(xx, yy);
+      }
+    };
+
+    // Filled hexes with a soft edge
+    const sr = r * EDGE_SOFTNESS;
+    const taps = [[0, 0], ...ring(6, sr / 2, 0.3), ...ring(12, sr, 0.6)];
+    const P = [], Q = [], C = [];
+    lattice((xx, yy) => {
+      let sum = 0; for (const [tx, ty] of taps) sum += inAt(xx + tx, yy + ty);
+      const cov = sum / taps.length;
+      // Images: converter-style, a full hexagon wherever the cell is mostly inside the shape
+      if (cov > (art.raster ? 0.5 : MIN_COVER)) { P.push(xx); Q.push(yy); C.push(cov); }
+    });
+    const N = P.length;
+    // Colour of the artwork under each hexagon (first inside pixel near its centre)
+    const colAt = (fx, fy, tl) => {
+      for (const [tx, ty] of tl) {
+        const ix = Math.round(fx + tx), iy = Math.round(fy + ty);
+        if (ix >= 0 && iy >= 0 && ix < W && iy < H && M[iy * W + ix]) { const q = (iy * W + ix) * 4; return ((px[q] >> 2) << 12) | ((px[q + 1] >> 2) << 6) | (px[q + 2] >> 2); }
+      }
+      return -1;
+    };
+    // The artwork's own opacity under each hexagon (1 for solid artwork)
+    const alphaAt = (fx, fy, tl) => {
+      if (solidBg) return 1;
+      for (const [tx, ty] of tl) {
+        const ix = Math.round(fx + tx), iy = Math.round(fy + ty);
+        if (ix >= 0 && iy >= 0 && ix < W && iy < H && M[iy * W + ix]) return px[(iy * W + ix) * 4 + 3] / 255;
+      }
+      return 1;
+    };
+    const S = { art, r, N, empty: N === 0 };
+    S.col = Int32Array.from(P.map((xx, i) => colAt(xx, Q[i], taps)));
+    // Black (near-black, neutral) hexagons: swapped for a sharp vector layer when the artwork is still
+    S.blk = Uint8Array.from(S.col, k => {
+      if (k < 0) return 0;
+      const R = ((k >> 12) & 63) * 4, G = ((k >> 6) & 63) * 4, B = (k & 63) * 4, mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+      return mx < 70 && mx - mn < 30 ? 1 : 0;
+    });
+    S.hasBlack = S.blk.some(v => v); S.ba = 0;
+    { const cnt = new Map(); let best = -1, bn = 0;
+      for (const c of S.col) { const v = (cnt.get(c) || 0) + 1; cnt.set(c, v); if (v > bn && c >= 0) { bn = v; best = c; } }
+      S.dom = best; }
+    S.hx = Float32Array.from(P); S.hy = Float32Array.from(Q);
+    S.x = Float32Array.from(P); S.y = Float32Array.from(Q);
+    S.vx = new Float32Array(N); S.vy = new Float32Array(N);
+    S.sc = new Float32Array(N); S.op = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const c = Math.min(1, (C[i] - MIN_COVER) / (0.8 - MIN_COVER)), e = c * c * (3 - 2 * c);
+      if (art.raster) { S.sc[i] = 1; S.op[i] = alphaAt(P[i], Q[i], [[0, 0]]); }
+      else { S.sc[i] = 0.55 + 0.45 * e; S.op[i] = (0.75 + 0.25 * e) * alphaAt(P[i], Q[i], taps); }
+    }
+
+    // Outline of hexagons, soft on both sides of the line
+    const ro = OUTLINE_WIDTH * r / 2;
+    const otaps = [[0, 0], ...ring(6, ro / 2, 0.2), ...ring(12, ro, 0.5)];
+    const LX = [], LY = [], LS = [], LO = [], LC = [];
+    if (ui.outline.checked) lattice((xx, yy) => {
+      let ins = 0; for (const [tx, ty] of otaps) ins += inAt(xx + tx, yy + ty);
+      if (ins === 0 || ins === otaps.length) return;
+      const e0 = 1 - Math.abs(ins / otaps.length - 0.5) * 2;
+      if (e0 < 0.2) return;
+      const c = Math.min(1, (e0 - 0.2) / 0.6), e = c * c * (3 - 2 * c);
+      LX.push(xx); LY.push(yy); LS.push(0.5 + 0.5 * e); LO.push((0.6 + 0.4 * e) * alphaAt(xx, yy, otaps)); LC.push(colAt(xx, yy, otaps));
+    });
+    S.olx = Float32Array.from(LX); S.oly = Float32Array.from(LY);
+    S.olsc = Float32Array.from(LS); S.olop = Float32Array.from(LO); S.olcol = Int32Array.from(LC);
+    S.inAt = inAt; S.inK = inK; S.ro = ro; S.box = [x0, x1, y0, y1];
+    S.place = [ox, oy, aw, ah]; S.wa = 0;
+    if (baseOnly) return S;
+
+    // Background grid, kept clear of the artwork and its outline
+    const g0 = Math.sqrt((W * H) / (Math.max(N, 1) * 0.866));
+    const km = (ui.outline.checked ? ro : 0) + g0 * CLEAR_MARGIN + r;
+    const ktaps = [[0, 0], ...ring(8, km / 2), ...ring(16, km, 0.2)];
+    const blocked = (nx, ny) => {
+      if (nx < x0 - km || nx > x1 + km || ny < y0 - km || ny > y1 + km) return false;
+      for (const [tx, ty] of ktaps) if (inK(nx + tx, ny + ty)) return true;
+      return false;
+    };
+    let g = g0, gRow, rows, nodes = [];
+    for (let tries = 0; tries < 50; tries++, g *= 0.97) {
+      gRow = g * 0.866; rows = Math.ceil(H / gRow) + 1;
+      const cols = Math.ceil(W / g) + 1;
+      const oxg = (W - (cols - 1) * g) / 2, oyg = (H - (rows - 1) * gRow) / 2;
+      nodes = [];
+      for (let j = 0; j < rows; j++)
+        for (let c = 0; c < cols; c++) {
+          const nx = oxg + c * g + ((j & 1) ? g / 2 : 0) - g / 4, ny = oyg + j * gRow;
+          if (!blocked(nx, ny)) nodes.push([nx, ny, j]);
+        }
+      if (nodes.length >= N) break;
+    }
+    while (nodes.length > N) nodes.splice((Math.random() * nodes.length) | 0, 1);
+    while (nodes.length < N && nodes.length) nodes.push(nodes[(Math.random() * nodes.length) | 0]);
+
+    S.gx = new Float32Array(N); S.gy = new Float32Array(N);
+    const order = [...Array(N).keys()].sort((a, b) => S.hy[a] - S.hy[b] || S.hx[a] - S.hx[b]);
+    nodes.sort((a, b) => a[2] - b[2] || a[0] - b[0]);
+    const gorder = new Int32Array(N);       // hex index for each grid node, in reading order
+    let n = 0;
+    for (let j = 0; j < rows; j++) {
+      const band = [];
+      while (n < N && nodes[n][2] === j) band.push(n++);
+      const hs = order.splice(0, band.length).sort((a, b) => S.hx[a] - S.hx[b]);
+      band.forEach((ni, q) => { S.gx[hs[q]] = nodes[ni][0]; S.gy[hs[q]] = nodes[ni][1]; gorder[ni] = hs[q]; });
+    }
+    while (n < N) { const h = order.shift(); S.gx[h] = nodes[n][0]; S.gy[h] = nodes[n][1]; gorder[n] = h; n++; }
+    S.gorder = gorder;
+
+    S.k = new Float32Array(N); S.damp = new Float32Array(N); S.delay = new Float32Array(N);
+    const cx = W / 2, cy = H / 2, maxD = Math.hypot(W, H) / 2;
+    for (let i = 0; i < N; i++) {
+      S.k[i] = 0.03 + Math.random() * 0.035;
+      S.damp[i] = 0.7 + Math.random() * 0.06;
+      const d = Math.hypot(S.hx[i] - cx, S.hy[i] - cy) / maxD;
+      S.delay[i] = (1 - d) * STAGGER * 0.6 + Math.random() * STAGGER * 0.6;
+    }
+    return S;
+  }
+
+  function getScene(art) {
+    let S = scenes.get(art);
+    if (!S) { S = buildScene(art); scenes.set(art, S); }
+    if (S.empty) toast(art.text
+      ? `Nothing to build from in ${art.name}: it uses live text. Convert the text to outlines, export again and re-upload.`
+      : `Nothing to build from in ${art.name}: it has no visible filled shapes. Check its shapes have a fill, then re-upload.`);
+    return S;
+  }
+  // Per-hex size (z) and opacity (o) animate on their own, so they carry across scene changes
+  const ensureZ = S => { if (!S.z) { S.z = new Float32Array(S.N); S.o = new Float32Array(S.N); } };
+  const atGrid = S => { ensureZ(S); S.x.set(S.gx); S.y.set(S.gy); S.vx.fill(0); S.vy.fill(0); for (let i = 0; i < S.N; i++) { S.z[i] = S.sc[i] * GRID_SIZE; S.o[i] = S.op[i]; } };
+  const atHome = S => { ensureZ(S); S.x.set(S.hx); S.y.set(S.hy); S.vx.fill(0); S.vy.fill(0); for (let i = 0; i < S.N; i++) { S.z[i] = S.sc[i]; S.o[i] = S.op[i]; } };
+
+  // ---------- Playback ----------
+  function measure() {
+    const rect = stage.getBoundingClientRect();
+    const nW = Math.max(1, Math.round(rect.width)), nH = Math.max(1, Math.round(rect.height));
+    const nd = Math.min(devicePixelRatio || 1, 2);
+    const changed = nW !== W || nH !== H || nd !== dpr;
+    W = nW; H = nH; dpr = nd; cvs.width = W * dpr; cvs.height = H * dpr;
+    return changed;
+  }
+
+  // ===================== Sequence engine =====================
+  // One persistent set of hexagons travels through the whole sequence. Odd steps (1, 3, 5…)
+  // put them on a fixed honeycomb grid around that SVG's outline; even steps (2, 4, 6…) fill
+  // that SVG in. Every move pairs each hexagon with a nearby target, and departures sweep left
+  // to right like reading.
+  const SWEEP  = 700;   // ms for the left-to-right wave to cross the stage
+  const JITTER = 140;   // ms of random spread on top of the wave
+  // The sequence plays as a list of stops. Outline / Fill: odd SVGs as outlines, even SVGs filled.
+  // Fill / Fill: every SVG filled, with a pass through the open honeycomb grid between each.
+  let holdGrid = 400;      // ms the open grid holds between fills (Fill / Fill); set by the Grid hold slider
+  let seqStyle = 'alt', stops = [], stopIdx = 0;
+  const kindOf = i => (seqStyle === 'fill' ? 'fill' : i % 2 === 0 ? 'outline' : 'fill');
+  function buildStops() {
+    stops = [];
+    seq.forEach((_, i) => {
+      stops.push({ i, kind: kindOf(i) });
+      if (seqStyle === 'fill') stops.push({ i: (i + 1) % seq.length, kind: 'grid' });
+    });
+  }
+  const holdFor = k => k === 'outline' ? HOLD_APART : k === 'grid' ? holdGrid : HOLD_TOGETHER;
+  let stepHold = 0, pool = null, seqScenes = [], outlines = [], fullNodes = [], wordLayers = [], blackLayers = [];
+  const WORD_FADE = 650;    // ms for the crisp words to fade in / out
+
+  // Hilbert curve position: points close on screen get close numbers, so sorting both sets
+  // and pairing by rank gives short, non-crossing paths
+  function hkey(x, y) {
+    const n = 1024, sc = (n - 1) / Math.max(W, H);
+    let X = Math.max(0, Math.min(n - 1, Math.round(x * sc))), Y = Math.max(0, Math.min(n - 1, Math.round(y * sc))), d = 0;
+    for (let q = n >> 1; q > 0; q >>= 1) {
+      const rx = (X & q) > 0 ? 1 : 0, ry = (Y & q) > 0 ? 1 : 0;
+      d += q * q * ((3 * rx) ^ ry);
+      if (ry === 0) { if (rx === 1) { X = n - 1 - X; Y = n - 1 - Y; } const t = X; X = Y; Y = t; }
+    }
+    return d;
+  }
+  
+  function prepareSequence() {
+    pool = null; outlines = []; wordLayers = []; blackLayers = [];
+    seqScenes = seq.map(a => buildScene(a, true));
+    const good = seqScenes.filter(S => !S.empty);
+    seqScenes.forEach(S => { if (S.empty) toast(`Nothing to build from in ${S.art.name}: check it has filled shapes (outline any live text), then re-upload.`); });
+    if (!good.length) return false;
+    const maxN = Math.max(...good.map(S => S.N));
+    const r = good[0].r, colW = Math.sqrt(3) * r, rowH = 1.5 * r;
+
+    // Honeycomb grid: every m-th cell of the same hex lattice, centred, identical for every step.
+    // The grid is always complete; around each SVG only the cells it covers are left out.
+    const r0 = Math.round(H / 2 / rowH), q0 = Math.round(W / 2 / colW - r0 / 2);
+    const ring = (n, rad, rot = 0) => Array.from({ length: n }, (_, a) => { const th = (a / n) * Math.PI * 2 + rot; return [Math.cos(th) * rad, Math.sin(th) * rad]; });
+    const m = Math.max(2, Math.round(Math.sqrt((W * H) / (maxN * 0.866)) / colW));
+    const g = m * colW, B = Math.ceil(H / (2 * rowH * m)) + 1, A = Math.ceil(W / (2 * colW * m)) + B + 1;
+    const nodes = [];
+    for (let b = -B; b <= B; b++) for (let a2 = -A; a2 <= A; a2++) {
+      const q = q0 + m * a2, rr = r0 + m * b, x = colW * (q + rr / 2), y = rowH * rr;
+      if (x < g * 0.4 || x > W - g * 0.4 || y < g * 0.4 || y > H - g * 0.4) continue;
+      nodes.push({ x, y, id: (b + 2048) * 4096 + (a2 + 2048) });
+    }
+    fullNodes = nodes;
+    for (const S of seqScenes) {
+      if (S.empty) { S.nodes = nodes; continue; }
+      const km = (ui.outline.checked ? S.ro : 0) + g * CLEAR_MARGIN + r;
+      const taps = [[0, 0], ...ring(8, km / 2), ...ring(16, km, 0.2)];
+      const [x0, x1, y0, y1] = S.box;
+      S.nodes = nodes.filter(nd => {
+        if (nd.x < x0 - km || nd.x > x1 + km || nd.y < y0 - km || nd.y > y1 + km) return true;
+        for (const [tx, ty] of taps) if (S.inK(nd.x + tx, nd.y + ty)) return false;
+        return true;
+      });
+    }
+    // Enough hexagons for the biggest fill and the fullest grid; spares hide inside the others
+    const P = Math.max(maxN, nodes.length, ...seqScenes.map(S => S.nodes.length));
+
+    const f32 = () => new Float32Array(P);
+    pool = { P, r, x: f32(), y: f32(), vx: f32(), vy: f32(), z: f32(), o: f32(),
+      tx: f32(), ty: f32(), tz: f32(), to: f32(), px: f32(), py: f32(), pz: f32(), po: f32(),
+      start: new Float64Array(P), node: new Int32Array(P).fill(-1), col: new Int32Array(P).fill(-1), tc: new Int32Array(P).fill(-1), bs: new Int32Array(P).fill(-1), tbs: new Int32Array(P).fill(-1), k: f32(), damp: f32() };
+    for (let i = 0; i < P; i++) { pool.k[i] = 0.03 + Math.random() * 0.03; pool.damp[i] = 0.7 + Math.random() * 0.05; }
+    return true;
+  }
+
+  // Give every hexagon its target for step i
+  function setTargets(i, now, instant, kind) {
+    const S = seqScenes[i], P = pool.P, T = [];
+    if (kind !== 'fill' || S.empty) {
+      const NL = kind === 'grid' ? fullNodes : S.nodes;     // open grid between fills: the whole honeycomb
+      for (const nd of NL) T.push([nd.x, nd.y, GRID_SIZE, 1, nd.id, -2]);
+      const extra = P - NL.length;
+      for (let e = 0; e < extra; e++) { const nd = NL[Math.floor((e + 0.5) * NL.length / extra)]; T.push([nd.x, nd.y, 0, 0, -1, -2]); }
+    } else {
+      for (let h = 0; h < S.N; h++) T.push([S.hx[h], S.hy[h], S.sc[h], S.op[h], -1, S.col[h], S.blk[h] ? i : -1]);
+      // Spare hexagons tuck inside real ones, spread evenly through the artwork, and shrink away
+      const extra = P - S.N;
+      if (extra > 0) {
+        const hs = [...Array(S.N).keys()].sort((u, v) => hkey(S.hx[u], S.hy[u]) - hkey(S.hx[v], S.hy[v]));
+        for (let e = 0; e < extra; e++) { const h = hs[Math.floor((e + 0.5) * S.N / extra)]; T.push([S.hx[h], S.hy[h], 0, 0, -1, S.col[h], -1]); }
+      }
+    }
+    pool.px.set(pool.tx); pool.py.set(pool.ty); pool.pz.set(pool.tz); pool.po.set(pool.to);
+
+    const asg = new Int32Array(P).fill(-1), used = new Uint8Array(T.length);
+    // Grid dots already sitting on a node that's still in the grid simply stay put
+    const byNode = new Map(); T.forEach((t, j) => { if (t[4] >= 0) byNode.set(t[4], j); });
+    for (let p = 0; p < P; p++) {
+      const j = pool.node[p] >= 0 ? byNode.get(pool.node[p]) : undefined;
+      if (j !== undefined && !used[j]) { asg[p] = j; used[j] = 1; }
+    }
+    // Everything else pairs up order-preserving: top rows to top rows, left to left.
+    // Both sets are cut into the same number of equal horizontal bands, then matched across
+    // each band, so hexagons flow in parallel without crossing or bunching up.
+    const fp = [], ft = [];
+    for (let p = 0; p < P; p++) if (asg[p] < 0) fp.push(p);
+    for (let j = 0; j < T.length; j++) if (!used[j]) ft.push(j);
+    fp.sort((u, v) => pool.y[u] - pool.y[v]); ft.sort((u, v) => T[u][1] - T[v][1]);
+    const n = fp.length, K = Math.max(1, Math.round(Math.sqrt(n * Math.min(1, H / W) * 1.2)));
+    for (let k = 0; k < K; k++) {
+      const a0 = Math.floor(k * n / K), a1 = Math.floor((k + 1) * n / K);
+      const bp = fp.slice(a0, a1).sort((u, v) => pool.x[u] - pool.x[v]);
+      const bt = ft.slice(a0, a1).sort((u, v) => T[u][0] - T[v][0]);
+      bp.forEach((p, q) => asg[p] = bt[q]);
+    }
+
+    for (let p = 0; p < P; p++) {
+      const t = T[asg[p]], stays = t[4] >= 0 && t[4] === pool.node[p];
+      pool.tx[p] = t[0]; pool.ty[p] = t[1]; pool.tz[p] = t[2]; pool.to[p] = t[3]; pool.node[p] = t[4];
+      // Into a fill: take that spot's colour. Out to the grid: keep the colour it has (or the SVG's main colour)
+      pool.tc[p] = t[5] === -2 ? (pool.col[p] >= 0 ? pool.col[p] : S.dom) : t[5];
+      pool.tbs[p] = t[6] === undefined ? -1 : t[6];
+      if (instant) { pool.col[p] = pool.tc[p]; pool.bs[p] = pool.tbs[p]; }
+      // Left-to-right wave: hexes set off when the sweep reaches their destination column
+      pool.start[p] = instant || stays ? now : now + (t[0] / W) * SWEEP + Math.random() * JITTER;
+      if (instant) { pool.x[p] = t[0]; pool.y[p] = t[1]; pool.z[p] = t[2]; pool.o[p] = t[3]; pool.vx[p] = pool.vy[p] = 0;
+        pool.px[p] = t[0]; pool.py[p] = t[1]; pool.pz[p] = t[2]; pool.po[p] = t[3]; }
+    }
+  }
+
+  function enterStep(k, now, first) {
+    stopIdx = k;
+    const { i, kind } = stops[k];
+    seqIdx = i;
+    if (k === 0 && !first) boundaries++;        // a full loop has passed
+    setTargets(i, now, first, kind);
+    for (const o of outlines) if (o.off === null) o.off = now;      // current outline sweeps away
+    if (kind === 'outline' && !seqScenes[i].empty) outlines.push({ S: seqScenes[i], on: now, off: null });
+    // Crisp words: the old ones fade out as hexagons leave; the new ones fade in together as hexagons land
+    for (const w of wordLayers) if (w.off === null) w.off = now;
+    for (const b of blackLayers) if (b.off === null) b.off = now;
+    if (kind === 'fill' && seqScenes[i].hasBlack && seqScenes[i].place)
+      blackLayers.push({ S: seqScenes[i], idx: i, on: now + (first ? 0 : TRAVEL * 0.85 + SWEEP + JITTER), off: null, a: 0 });
+    if (kind !== 'grid' && seqScenes[i].art.wordsImg && seqScenes[i].place)
+      wordLayers.push({ S: seqScenes[i], on: now + (first ? 0 : TRAVEL * 0.55 + SWEEP * 0.5), off: null });
+    stepHold = (first ? SWEEP : TRAVEL + SWEEP + JITTER) + holdFor(kind);
+    phaseStart = now;
+    renderChips();
+  }
+
+  function start(now = performance.now()) {
+    scenes.clear(); prevOutline = null; cycle = 0; ended = false; returning = false;
+    if (mode === 'single') {
+      pool = null; outlines = [];
+      if (!single) { scene = null; return; }
+      scene = getScene(single); if (!scene.empty) atHome(scene);
+      phase = 'together'; apartAll = false; outlineA = 0; phaseStart = now;
+    } else {
+      scene = null;
+      buildStops();
+      if (!seq.length || !prepareSequence()) { pool = null; seqIdx = 0; renderChips(); return; }
+      enterStep(0, now, true);
+    }
+  }
+
+  function step(now) {
+    if ((reduceMotion && !exporting) || ended) return;
+    const t = now - phaseStart;
+    if (mode === 'single') {
+      if (!scene) return;
+      const cycles = forceLoop || ui.loop.checked ? Infinity : CYCLES;
+      if (phase === 'together' && cycle < cycles && t > HOLD_TOGETHER + (returning ? TRAVEL + STAGGER : 0)) { phase = 'apart'; apartAll = false; phaseStart = now; boundaries++; }
+      else if (phase === 'apart' && t > HOLD_APART + TRAVEL + STAGGER) { phase = 'together'; phaseStart = now; cycle++; returning = true; }
+      return;
+    }
+    if (pool && t > stepHold) {
+      const next = stopIdx + 1, looping = forceLoop || ui.loop.checked;
+      // Without looping, finish on the last SVG (skip the closing pass through the grid)
+      const atEnd = next >= stops.length || (!looping && stops[next].kind === 'grid' && next === stops.length - 1);
+      if (atEnd && !looping) { ended = true; renderChips(); return; }
+      enterStep(next % stops.length, now, false);
+    }
+  }
+
+  const ramp = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+  function drawSeq(now, steps) {
+    const sp = sprite(pool.r), fade = OUTLINE_FADE;
+    // Crisp-black layer strength per sequence step (hexagons under it fade out as it fades in)
+    blackLayers = blackLayers.filter(b => b.off === null || b.a > 0.01);
+    const bmap = new Map();
+    for (const b of blackLayers) bmap.set(b.idx, Math.max(bmap.get(b.idx) || 0, b.a));
+    let sTot = 0, sLanded = 0;
+    // Outlines draw on and wipe off with the same left-to-right sweep as the hexagons
+    outlines = outlines.filter(o => o.off === null || now - o.off < SWEEP + fade + 50);
+    for (const o of outlines) {
+      const S = o.S;
+      for (let i = 0; i < S.olx.length; i++) {
+        const dx = (S.olx[i] / W) * SWEEP;
+        let a = ramp((now - o.on - dx) / fade);
+        if (o.off !== null) a *= 1 - ramp((now - o.off - dx) / fade);
+        if (a <= 0.01) continue;
+        const z = sp.size * OUTLINE_SIZE * S.olsc[i];
+        ctx.globalAlpha = a * S.olop[i];
+        drawOn && ctx.drawImage(useOrig ? sprite(S.r, S.olcol[i]).c : sp.c, S.olx[i] * dpr - z / 2, S.oly[i] * dpr - z / 2, z, z);
+      }
+    }
+    const P = pool.P;
+    for (let i = 0; i < P; i++) {
+      const go = now >= pool.start[i];
+      const tx = go ? pool.tx[i] : pool.px[i], ty = go ? pool.ty[i] : pool.py[i];
+      const tz = go ? pool.tz[i] : pool.pz[i], to = go ? pool.to[i] : pool.po[i];
+      for (let st = 0; st < steps; st++) {
+        pool.vx[i] = (pool.vx[i] + (tx - pool.x[i]) * pool.k[i]) * pool.damp[i];
+        pool.vy[i] = (pool.vy[i] + (ty - pool.y[i]) * pool.k[i]) * pool.damp[i];
+        pool.x[i] += pool.vx[i]; pool.y[i] += pool.vy[i];
+      }
+      const rate = 1 - Math.pow(1 - pool.k[i] * 1.4, steps);
+      pool.z[i] += (tz - pool.z[i]) * rate; pool.o[i] += (to - pool.o[i]) * rate;
+      if (pool.z[i] < 0.02 || pool.o[i] < 0.02) continue;
+      if (go) { pool.col[i] = pool.tc[i]; pool.bs[i] = pool.tbs[i]; }
+      if (pool.tbs[i] >= 0) {
+        sTot++;
+        if (go && Math.abs(pool.x[i] - pool.tx[i]) < 0.75 && Math.abs(pool.y[i] - pool.ty[i]) < 0.75 && Math.abs(pool.vx[i]) + Math.abs(pool.vy[i]) < 0.4) sLanded++;
+      }
+      const z = sp.size * pool.z[i];
+      ctx.globalAlpha = pool.o[i] * (crispOn && pool.bs[i] >= 0 ? 1 - (bmap.get(pool.bs[i]) || 0) : 1);
+      drawOn && ctx.drawImage(useOrig ? sprite(pool.r, pool.col[i]).c : sp.c, pool.x[i] * dpr - z / 2, pool.y[i] * dpr - z / 2, z, z);
+    }
+    // Swap to sharp the moment (nearly) all black hexagons of this step have landed and stopped
+    const landed = sTot > 0 && sLanded / sTot >= 0.92;
+    for (const b of blackLayers) {
+      const target = b.off === null && landed ? 1 : 0;
+      b.a += (target - b.a) * (1 - Math.pow(1 - (target ? 0.2 : 0.3), steps));
+    }
+  }
+
+  function drawOutline(S, a) {
+    if (a <= 0.01 || !S || !S.olx.length) return;
+    const sp = sprite(S.r);
+    for (let i = 0; i < S.olx.length; i++) {
+      const z = sp.size * OUTLINE_SIZE * S.olsc[i];
+      ctx.globalAlpha = a * S.olop[i];
+      drawOn && ctx.drawImage(useOrig ? sprite(S.r, S.olcol[i]).c : sp.c, S.olx[i] * dpr - z / 2, S.oly[i] * dpr - z / 2, z, z);
+    }
+  }
+
+  let lastFrame = 0;
+  function frame(now) {
+    if (!exporting) {
+      // Fixed 60 Hz physics steps, so motion runs at the same speed on any screen or machine
+      const steps = lastFrame ? Math.max(1, Math.min(4, Math.round((now - lastFrame) / 16.667))) : 1;
+      lastFrame = now;
+      render(now, steps);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Crisp word layer, tinted to the hexagon colour (or the SVG's own colours with Original colours on)
+  function wordsCanvas(S) {
+    const [ox, oy, aw, ah] = S.place, key = (useOrig ? 'orig' : color) + dpr + aw;
+    if (S.wcache && S.wcache.key === key) return S.wcache.c;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(aw * dpr)); c.height = Math.max(1, Math.round(ah * dpr));
+    const g = c.getContext('2d');
+    g.drawImage(S.art.wordsImg, 0, 0, c.width, c.height);
+    if (!useOrig) { g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); }
+    S.wcache = { key, c };
+    return c;
+  }
+  // Sharp black layer: the artwork's near-black pixels, rendered from the vector at full resolution.
+  // On a solid light background, the soft grey edge pixels next to black are kept as partial black.
+  function blackCanvas(S) {
+    const [ox, oy, aw, ah] = S.place, key = (useOrig ? 'orig' : color) + dpr + aw;
+    if (S.bcache && S.bcache.key === key) return S.bcache.c;
+    const c = document.createElement('canvas');
+    const cw = c.width = Math.max(1, Math.round(aw * dpr)), ch = c.height = Math.max(1, Math.round(ah * dpr));
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(S.art.img, 0, 0, cw, ch);
+    const id = g.getImageData(0, 0, cw, ch), d = id.data, n = cw * ch;
+    const solid = d[3] > 200 && d[(cw - 1) * 4 + 3] > 200 && d[((ch - 1) * cw) * 4 + 3] > 200;
+    const bgl = solid ? Math.max(d[0], d[1], d[2]) : 0;
+    const core = new Uint8Array(n), out = new Uint8ClampedArray(n);
+    for (let i = 0, q = 0; i < n; i++, q += 4) {
+      const mx = Math.max(d[q], d[q + 1], d[q + 2]), mn = Math.min(d[q], d[q + 1], d[q + 2]);
+      if (d[q + 3] > 0 && mx < 70 && mx - mn < 30) { core[i] = 1; out[i] = solid ? 255 : d[q + 3]; }
+    }
+    if (solid && bgl > 120) {
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const i = y * cw + x, q = i * 4; if (core[i]) continue;
+        const mx = Math.max(d[q], d[q + 1], d[q + 2]), mn = Math.min(d[q], d[q + 1], d[q + 2]);
+        if (mx - mn >= 30 || mx >= bgl - 8) continue;
+        let near = false;
+        for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx >= 0 && yy >= 0 && xx < cw && yy < ch && core[yy * cw + xx]) { near = true; break; }
+        }
+        if (near) out[i] = Math.round(255 * Math.min(1, (bgl - mx) / bgl / 0.72));
+      }
+    }
+    for (let i = 0, q = 0; i < n; i++, q += 4) { d[q] = d[q + 1] = d[q + 2] = 0; d[q + 3] = out[i]; }
+    g.putImageData(id, 0, 0);
+    if (!useOrig) { g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, cw, ch); }
+    S.bcache = { key, c };
+    return c;
+  }
+  function drawBlack(S, a) {
+    if (!drawOn || a <= 0.005 || !S || !S.hasBlack || !S.place) return;
+    const [ox, oy, aw, ah] = S.place;
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.drawImage(blackCanvas(S), ox * dpr, oy * dpr, aw * dpr, ah * dpr);
+  }
+  let crispOn = false, bTot = 0, bLanded = 0;
+
+  function drawWords(S, a) {
+    if (!drawOn || a <= 0.005 || !S || !S.art.wordsImg || !S.place) return;
+    const [ox, oy, aw, ah] = S.place;
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.drawImage(wordsCanvas(S), ox * dpr, oy * dpr, aw * dpr, ah * dpr);
+  }
+
+  function render(now, steps) {
+    step(now);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (bgFill && drawOn) { ctx.globalAlpha = 1; ctx.fillStyle = bgFill; ctx.fillRect(0, 0, cvs.width, cvs.height); }
+    else ctx.clearRect(0, 0, cvs.width, cvs.height);
+    const ease = 1 - Math.pow(1 - Math.min(1, 48 / OUTLINE_FADE), steps);
+    if (prevOutline) {
+      prevOutline.a += (0 - prevOutline.a) * ease;
+      drawOutline(prevOutline.S, prevOutline.a);
+      if (prevOutline.a < 0.01) prevOutline = null;
+    }
+    if (mode === 'seq' && pool) drawSeq(now, steps);
+    const S = mode === 'single' ? scene : null;
+    if (S && !S.empty) {
+      ensureZ(S);
+      outlineA += ((phase === 'apart' ? 1 : 0) - outlineA) * ease;
+      drawOutline(S, outlineA);
+      const sp = sprite(S.r), pt = now - phaseStart;
+      bTot = 0; bLanded = 0;
+      for (let i = 0; i < S.N; i++) {
+        const started = pt > S.delay[i];
+        const goApart = phase === 'apart' ? (apartAll || started) : (returning && !started);
+        const home = !goApart, tx = home ? S.hx[i] : S.gx[i], ty = home ? S.hy[i] : S.gy[i];
+        for (let st = 0; st < steps; st++) {
+          S.vx[i] = (S.vx[i] + (tx - S.x[i]) * S.k[i]) * S.damp[i];
+          S.vy[i] = (S.vy[i] + (ty - S.y[i]) * S.k[i]) * S.damp[i];
+          S.x[i] += S.vx[i]; S.y[i] += S.vy[i];
+        }
+        {
+          const zt = home ? S.sc[i] : S.sc[i] * GRID_SIZE, rate = 1 - Math.pow(1 - S.k[i] * 1.6, steps);
+          S.z[i] += (zt - S.z[i]) * rate; S.o[i] += (S.op[i] - S.o[i]) * rate;
+        }
+        const z = sp.size * S.z[i];
+        if (S.blk[i]) { bTot++; if (home && Math.abs(S.x[i] - S.hx[i]) < 0.75 && Math.abs(S.y[i] - S.hy[i]) < 0.75 && Math.abs(S.vx[i]) + Math.abs(S.vy[i]) < 0.4) bLanded++; }
+        ctx.globalAlpha = S.o[i] * (crispOn && S.blk[i] ? 1 - S.ba : 1);
+        drawOn && ctx.drawImage(useOrig ? sprite(S.r, S.col[i]).c : sp.c, S.x[i] * dpr - z / 2, S.y[i] * dpr - z / 2, z, z);
+      }
+    }
+    // Crisp black: fades in once the hexagons have settled, out before they move
+    if (mode === 'single' && scene && !scene.empty && scene.hasBlack) {
+      // Swap to sharp the moment (nearly) all black hexagons have landed and stopped
+      const still = crispOn && phase === 'together' && bTot > 0 && bLanded / bTot >= 0.92;
+      scene.ba += ((still ? 1 : 0) - scene.ba) * (1 - Math.pow(1 - (still ? 0.2 : 0.3), steps));
+      drawBlack(scene, scene.ba);
+    }
+    if (mode === 'seq' && pool && crispOn) for (const L of blackLayers) drawBlack(L.S, L.a || 0);
+    // Crisp words on top
+    if (mode === 'single' && scene && !scene.empty && scene.art.wordsImg) {
+      const show = phase === 'together' && (!returning || now - phaseStart > TRAVEL * 0.55);
+      scene.wa += ((show ? 1 : 0) - scene.wa) * (1 - Math.pow(1 - 0.075, steps));
+      drawWords(scene, scene.wa);
+    }
+    if (mode === 'seq' && pool) {
+      wordLayers = wordLayers.filter(w => w.off === null || now - w.off < WORD_FADE + 50);
+      for (const w of wordLayers) {
+        let a = ramp((now - w.on) / WORD_FADE);
+        if (w.off !== null) a *= 1 - ramp((now - w.off) / WORD_FADE);
+        drawWords(w.S, a);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Sequence list ----------
+  const icon = d => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  function renderChips() {
+    ui.chips.innerHTML = '';
+    seq.forEach((art, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (mode === 'seq' && i === seqIdx && !ended ? ' active' : '');
+      chip.innerHTML = `<span class="num">${i + 1}</span><img alt=""><span class="meta"><span class="nm"></span><span class="kind">${kindOf(i) === 'outline' ? 'Outline' : 'Fill'}${art.words && art.words.length ? ` · ${art.words.length} word${art.words.length > 1 ? 's' : ''}` : ''}</span></span>
+        <button class="ic" type="button" data-act="left" aria-label="Move earlier" ${i === 0 ? 'disabled' : ''}>${icon('M15 6l-6 6 6 6')}</button>
+        <button class="ic" type="button" data-act="right" aria-label="Move later" ${i === seq.length - 1 ? 'disabled' : ''}>${icon('M9 6l6 6-6 6')}</button>
+        ${art.raster ? `<button class="ic" type="button" data-act="adjust" aria-label="Adjust image" title="Adjust image">${icon('M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6')}</button>` : ''}
+        <button class="ic" type="button" data-act="remove" aria-label="Remove">${icon('M6 6l12 12M18 6 6 18')}</button>`;
+      chip.querySelector('img').src = art.url;
+      const nm = chip.querySelector('.nm'); nm.textContent = art.name; nm.title = art.name;
+      chip.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const act = b.dataset.act;
+        if (act === 'left' && i > 0) [seq[i - 1], seq[i]] = [seq[i], seq[i - 1]];
+        else if (act === 'right' && i < seq.length - 1) [seq[i + 1], seq[i]] = [seq[i], seq[i + 1]];
+        else if (act === 'remove') seq.splice(i, 1);
+        else if (act === 'adjust') { readjust(art); return; }
+        start();
+      });
+      ui.chips.appendChild(chip);
+    });
+  }
+
+  // ---------- Modes ----------
+  function setMode(m) {
+    mode = m;
+    ui.tabSingle.setAttribute('aria-selected', m === 'single');
+    ui.tabSeq.setAttribute('aria-selected', m === 'seq');
+    ui.singleUpload.hidden = m !== 'single';
+    ui.seqbar.hidden = m !== 'seq';
+    ui.drop.textContent = m === 'seq' ? 'Drop SVGs or PNGs to add them to the sequence' : 'Drop your SVG or PNG to rebuild it in hexagons';
+    store.set('mode', m);
+    requestAnimationFrame(() => { measure(); start(); });
+  }
+  ui.tabSingle.addEventListener('click', () => setMode('single'));
+  ui.tabSeq.addEventListener('click', () => setMode('seq'));
+
+  function setSingleLabel() {
+    ui.fileName.textContent = single.name + (single.words.length ? ` · ${single.words.length} word${single.words.length > 1 ? 's' : ''} kept crisp` : '');
+    ui.fileName.title = single.name + (single.words.length ? ' — crisp: ' + single.words.join(', ') : '');
+    $('adjustBtn').hidden = !single.raster;
+  }
+  $('adjustBtn').addEventListener('click', () => single && single.raster && readjust(single));
+  async function addFiles(files) {
+    if (!files || !files.length) return;
+    const arts = await filesToArts(files);
+    if (!arts.length) return;
+    if (mode === 'single') {
+      single = arts[0]; setSingleLabel();
+    } else {
+      if (seq.length && seq.every(a => a.example)) seq = [];   // first real upload replaces the examples
+      seq.push(...arts);
+    }
+    start();
+  }
+
+  // ---------- Controls ----------
+  function setHex(v, from) {
+    const c = normHex(v); if (!c) return;
+    color = c; ui.hexColor.value = c.toLowerCase(); if (from !== 'text') ui.hexText.value = c;
+    sprites.clear(); store.set('hex', c);
+  }
+  function setBg(v, from) {
+    const c = normHex(v); if (!c) return;
+    stage.style.background = c; ui.bgColor.value = c.toLowerCase(); if (from !== 'text') ui.bgText.value = c;
+    store.set('bg', c);
+  }
+  function setOrig(on) {
+    useOrig = on; ui.origCol.checked = on;
+    ui.hexColor.closest('.swatch').classList.toggle('off', on);
+    store.set('orig', on ? '1' : '0');
+  }
+  ui.origCol.addEventListener('change', () => setOrig(ui.origCol.checked));
+  function setCrisp(on) { crispOn = on; ui.crispBlack.checked = on; store.set('crisp', on ? '1' : '0'); }
+  ui.crispBlack.addEventListener('change', () => setCrisp(ui.crispBlack.checked));
+  ui.hexColor.addEventListener('input', e => { setOrig(false); setHex(e.target.value); });
+  ui.bgColor.addEventListener('input', e => setBg(e.target.value));
+  ui.hexText.addEventListener('input', e => setHex(e.target.value, 'text'));
+  ui.bgText.addEventListener('input', e => setBg(e.target.value, 'text'));
+  ui.hexText.addEventListener('blur', () => ui.hexText.value = color);
+  ui.bgText.addEventListener('blur', () => ui.bgText.value = normHex(ui.bgColor.value));
+
+  let dt;
+  ui.detail.addEventListener('input', () => { clearTimeout(dt); dt = setTimeout(start, 150); });
+  // Gap only changes how each hexagon is drawn, so it updates live without restarting
+  function setGap(v) { hexGap = Math.max(0, Math.min(100, Math.round(+v))); if (isNaN(hexGap)) hexGap = 35; $('gap').value = hexGap; sprites.clear(); store.set('gap', String(hexGap)); }
+  $('gap').addEventListener('input', e => setGap(e.target.value));
+  ui.outline.addEventListener('change', start);
+  // Go back to the first SVG by travelling there from whatever is on screen, rather than cutting
+  function backToFirst() {
+    if (mode === 'seq' && pool && seq.length === seqScenes.length) {
+      ended = false; enterStep(0, performance.now(), false);
+    } else start();
+  }
+  ui.loop.addEventListener('change', () => { if (ended && ui.loop.checked) backToFirst(); });
+  ui.play.addEventListener('click', () => {
+    if (mode === 'seq') { backToFirst(); return; }
+    start();
+    if (mode === 'single') phaseStart -= HOLD_TOGETHER;   // break apart straight away
+  });
+  ui.file.addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+  ui.seqFiles.addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+
+  let dragDepth = 0;
+  addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; ui.drop.hidden = false; });
+  addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; ui.drop.hidden = true; } });
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; ui.drop.hidden = true; addFiles(mode === 'single' ? [...e.dataTransfer.files].slice(0, 1) : e.dataTransfer.files); });
+
+  let rt;
+  new ResizeObserver(() => { if (exporting) return; clearTimeout(rt); rt = setTimeout(() => { if (measure()) start(); }, 150); }).observe(stage);
+
+  // ---------- Sequence style ----------
+  const sty = { alt: $('styAlt'), fill: $('styFill'), hint: $('seqHint') };
+  function setStyle(v, restart) {
+    seqStyle = v === 'fill' ? 'fill' : 'alt';
+    sty.alt.setAttribute('aria-checked', seqStyle === 'alt'); sty.alt.setAttribute('aria-selected', seqStyle === 'alt');
+    sty.fill.setAttribute('aria-checked', seqStyle === 'fill'); sty.fill.setAttribute('aria-selected', seqStyle === 'fill');
+    sty.hint.textContent = seqStyle === 'fill'
+      ? 'Every SVG fills in; hexagons pass through the grid between them.'
+      : 'Odd steps show the outline, even steps fill in.';
+    store.set('style', seqStyle);
+    $('gridHoldWrap').hidden = seqStyle !== 'fill';
+    renderChips();
+    if (restart && mode === 'seq') start();
+  }
+  // Grid hold: applies from the next pass through the grid, no restart needed
+  function setGridHold(v) {
+    holdGrid = Math.max(0, Math.min(2000, +v || 0));
+    $('gridHold').value = holdGrid; $('gridHoldVal').textContent = (holdGrid / 1000).toFixed(holdGrid % 100 ? 2 : 1) + ' s';
+    store.set('gridHold', String(holdGrid));
+    if (!ex.panel.hidden && !exporting) exNote();
+  }
+  $('gridHold').addEventListener('input', e => setGridHold(e.target.value));
+  sty.alt.addEventListener('click', () => setStyle('alt', true));
+  sty.fill.addEventListener('click', () => setStyle('fill', true));
+
+  // ---------- Video export ----------
+  const ex = {
+    btn: $('exportBtn'), panel: $('exportPanel'), size: $('exSize'), fps: $('exFps'), loops: $('exLoops'),
+    note: $('exNote'), prog: $('exProg'), go: $('exGo'), cancel: $('exCancel')
+  };
+  let downloadsP = null, cancelExport = false, pending = null;   // pending = { blob, name } waiting for Save
+  function getDownloads() {
+    if (!downloadsP) { try { downloadsP = window.claude?.use ? window.claude.use('downloads') : null; } catch { downloadsP = null; } }
+    return downloadsP;
+  }
+  getDownloads();
+  function setGo(label) { ex.go.textContent = label; }
+  function clearPending() { pending = null; setGo('Render MP4'); }
+
+  // Length of one full loop, in ms
+  function loopMs() {
+    if (mode === 'single') return HOLD_TOGETHER + HOLD_APART + 2 * (TRAVEL + STAGGER);
+    buildStops();
+    return stops.reduce((sum, st) => sum + TRAVEL + SWEEP + JITTER + holdFor(st.kind), 0);
+  }
+  function exNote(msg) {
+    if (msg) { ex.note.textContent = msg; return; }
+    const sec = loopMs() * (+ex.loops.value) / 1000;
+    const what = mode === 'seq' ? `the ${seq.length}-step sequence` : 'this artwork';
+    ex.note.textContent = `Renders ${what} off-screen, frame by frame, in your current colours: ${sec.toFixed(1)} s, ${Math.round(sec * +ex.fps.value)} frames. The last frame flows straight back into the first.`;
+  }
+  function togglePanel(open) {
+    ex.panel.hidden = !open; ex.btn.setAttribute('aria-expanded', open);
+    if (open) exNote();
+  }
+  ex.btn.addEventListener('click', () => togglePanel(ex.panel.hidden));
+  [ex.size, ex.fps, ex.loops].forEach(el => el.addEventListener('change', () => { clearPending(); exNote(); }));
+  ex.cancel.addEventListener('click', () => { if (exporting) cancelExport = true; else togglePanel(false); });
+
+  async function pickEncoder(w, h, fps) {
+    const bitrate = Math.min(80e6, Math.round(w * h * fps * 0.2));
+    const options = [['avc1.640034', 'avc'], ['avc1.640033', 'avc'], ['avc1.4d0034', 'avc'], ['vp09.00.51.08', 'vp9'], ['av01.0.12M.08', 'av1']];
+    for (const [codec, mux] of options) {
+      const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' };
+      if (mux === 'avc') cfg.avc = { format: 'avc' };
+      try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return { cfg, mux }; } catch {}
+    }
+    return null;
+  }
+
+  // Called straight from the Save click, so Claude sees it as something you asked for
+  async function saveFile(filename, blob) {
+    const p = getDownloads(), dl = p ? await p : null;
+    if (dl) {
+      try { await dl.save({ filename, data: blob }); exNote(`Saved ${filename}.`); }
+      catch (e) {
+        const c = (e && e.code) || 'unknown';
+        exNote(c === 'declined' ? 'Save cancelled. Click Save MP4 to try again.'
+          : c === 'too_large' ? 'That file is too large to save here. Try 1920 × 1080 or 30 fps.'
+          : c === 'rate_limited' ? 'Another save prompt is still open. Finish that one, then click Save MP4 again.'
+          : c === 'rejected_extension' || c === 'extension_not_enabled' ? 'MP4 saves are switched off in this view.'
+          : `The save didn't go through (${c}${e && e.message ? ': ' + e.message : ''}). Click Save MP4 to try again.`);
+      }
+    } else if (!window.claude) {
+      // Opened as a plain file outside Claude: an ordinary download works
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000); exNote(`Saved ${filename}.`);
+    } else exNote("Saving files isn't available where this page is open. Open it in claude.ai in a desktop browser, or use the standalone file.");
+  }
+
+  async function exportVideo() {
+    const [w, h] = ex.size.value.split('x').map(Number), fps = +ex.fps.value, loops = +ex.loops.value;
+    if (!('VideoEncoder' in window)) return exNote('Video export needs a recent Chrome, Edge or Safari.');
+    if (typeof Mp4Muxer === 'undefined') return exNote("The video encoder didn't load. Check your connection and reload the page.");
+    if (mode === 'seq' ? !seq.length : !single) return exNote('Add an SVG or PNG first.');
+    const enc0 = await pickEncoder(w, h, fps);
+    if (!enc0) return exNote("This browser can't encode video at that size. Try 1920 × 1080, or use Chrome or Edge.");
+
+    const saved = { W, H, dpr, cvs, ctx };
+    clearPending();
+    exporting = true; cancelExport = false;
+    ex.go.disabled = true; ex.cancel.textContent = 'Cancel'; ex.prog.hidden = false; ex.prog.value = 0;
+    exNote('Preparing…');
+    await new Promise(r => setTimeout(r, 30));
+
+    const off = document.createElement('canvas'); off.width = w; off.height = h;
+    cvs = off; ctx = off.getContext('2d', { alpha: false }); W = w; H = h; dpr = 1; sprites.clear();
+    bgFill = normHex(ui.bgColor.value) || '#FFFFFF'; forceLoop = true;
+
+    let encoder = null, blob = null, failed = null;
+    try {
+      start(0);
+      if (mode === 'seq' ? !pool : !scene || scene.empty) throw new Error('empty');
+      // Warm up one loop off-camera, so recording starts and ends at the same point of a running loop
+      let t = 0; drawOn = false; boundaries = 0;
+      while (boundaries < 1) { t += 1000 / 60; render(t, 1); if (t > 10 * 60 * 1000) throw new Error('no loop'); }
+      drawOn = true;
+
+      const muxer = new Mp4Muxer.Muxer({
+        target: new Mp4Muxer.ArrayBufferTarget(),
+        video: { codec: enc0.mux, width: w, height: h, frameRate: fps },
+        fastStart: 'in-memory'
+      });
+      encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failed = e; } });
+      encoder.configure(enc0.cfg);
+
+      const spf = Math.max(1, Math.round(60 / fps)), total = Math.round(loopMs() * loops / 1000 * fps);
+      const t0 = performance.now();
+      for (let f = 0; ; f++) {
+        t += 1000 / fps;
+        render(t, spf);
+        if (boundaries >= 1 + loops) break;             // next frame would repeat frame 0
+        const vf = new VideoFrame(off, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        encoder.encode(vf, { keyFrame: f % (fps * 2) === 0 });
+        vf.close();
+        if (failed) throw failed;
+        if (encoder.encodeQueueSize > 6) await new Promise(r => encoder.addEventListener('dequeue', r, { once: true }));
+        if (f % 4 === 0) {
+          ex.prog.value = Math.min(1, f / total);
+          const el = (performance.now() - t0) / 1000, left = f ? el / f * (total - f) : 0;
+          exNote(`Rendering frame ${f + 1} of ~${total}${f > 20 ? ` · about ${Math.ceil(left)} s left` : ''}`);
+          await new Promise(r => setTimeout(r, 0));
+          if (cancelExport) throw new Error('cancelled');
+        }
+      }
+      exNote('Finishing the file…');
+      await encoder.flush();
+      if (failed) throw failed;
+      muxer.finalize();
+      blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+    } catch (e) {
+      failed = e;
+    } finally {
+      try { encoder && encoder.state !== 'closed' && encoder.close(); } catch {}
+      W = saved.W; H = saved.H; dpr = saved.dpr; cvs = saved.cvs; ctx = saved.ctx; sprites.clear();
+      bgFill = null; forceLoop = false; drawOn = true; exporting = false; lastFrame = 0;
+      ex.go.disabled = false; ex.cancel.textContent = 'Close'; ex.prog.hidden = true;
+      start();
+    }
+    if (blob) {
+      const name = `hex-type-${mode === 'seq' ? 'sequence' : 'loop'}-${w}x${h}-${fps}fps.mp4`;
+      pending = { blob, name };
+      setGo('Save MP4');
+      exNote(`Rendered ${name} (${(blob.size / 1048576).toFixed(1)} MB). Click Save MP4 to download it.`);
+    } else if (failed && failed.message === 'cancelled') exNote('Export cancelled.');
+    else exNote("The export didn't finish. Try a smaller size or 30 fps, then render again.");
+  }
+  ex.go.addEventListener('click', () => {
+    if (exporting) return;
+    if (pending) saveFile(pending.name, pending.blob);
+    else exportVideo();
+  });
+
+  // ---------- Boot ----------
+  setHex(store.get('hex') || ui.hexColor.value);
+  setBg(store.get('bg') || ui.bgColor.value);
+  setOrig(store.get('orig') === '1');
+  setCrisp(store.get('crisp') === '1');
+  setGap(store.get('gap') ?? 35);
+  setGridHold(store.get('gridHold') ?? 400);
+  setStyle(store.get('style'), false);
+  Promise.all([
+    svgToArt(SAMPLE.svg, 'Example: ' + SAMPLE.name),
+    ...[...SEQ_EXAMPLES, { name: '04-' + SAMPLE.name, svg: SAMPLE.svg }].map(e => svgToArt(e.svg, 'Example: ' + e.name))
+  ]).then(([s0, ...rest]) => {
+    single = s0;
+    seq = rest.map(a => Object.assign(a, { example: true }));
+    renderChips();
+    setMode(store.get('mode') === 'seq' ? 'seq' : 'single');
+  }).catch(e => toast(String(e)));
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
