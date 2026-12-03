@@ -33,5 +33,12 @@
     "description": "8-bit icon converter.",
     "author": "Andrew McLane",
     "tags": ["image"]
+  },
+    {
+    "name": "Font Mixer",
+    "folder": "font-mixer",
+    "description": "Mixing fonts",
+    "author": "David Whitfield",
+    "tags": ["image"]
   }
 ]
