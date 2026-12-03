@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Road Type</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; }
+  body { background: #000; touch-action: none; cursor: crosshair; }
+
+  .scene {
+    position: fixed;
+    top: 0; left: 0; bottom: 100px;
+    right: 220px;
+    perspective: 300px;
+    perspective-origin: 50% 100%;  /* vanishing point at bottom centre */
+    overflow: hidden;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .line {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-align: center;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1;
+    position: absolute;
+    transform-origin: center center;
+  }
+
+  /* Sliders */
+  .ctrl-wrap {
+    position: fixed; right: 24px;
+    display: flex; flex-direction: row; align-items: center; gap: 12px;
+    z-index: 100; opacity: 0.45; transition: opacity 0.2s;
+  }
+  .ctrl-wrap:hover { opacity: 1; }
+  .ctrl-label {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 10px;
+    letter-spacing: 0.15em; color: #fff; text-transform: uppercase;
+    user-select: none; width: 46px; text-align: right;
+  }
+  .slider-track { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  input[type=range].ctrl-slider {
+    -webkit-appearance: none; appearance: none; width: 160px; height: 3px;
+    background: rgba(255,255,255,0.2); border-radius: 2px; outline: none; cursor: ew-resize;
+  }
+  input[type=range].ctrl-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; cursor: pointer; box-shadow: 0 0 6px rgba(0,0,0,0.6);
+  }
+  input[type=range].ctrl-slider::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none;
+  }
+  .slider-markers {
+    width: 160px; display: flex; pointer-events: none; position: relative; height: 8px;
+  }
+  .slider-markers span {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 8px;
+    color: rgba(255,255,255,0.35); position: absolute; transform: translateX(-50%);
+  }
+
+  .persp-wrap  { top: 80px; }
+  .spread-wrap { top: 130px; }
+  .vp-wrap     { top: 180px; }
+  .arc-wrap    { top: 230px; }
+  .lean-wrap   { top: 280px; }
+  .zoom-wrap   { top: 330px; }
+  .size-wrap   { top: 380px; }
+
+  .reset-btn {
+    position: fixed; top: 24px; right: 24px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.7); font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 8px 14px; border-radius: 2px; cursor: pointer; z-index: 100;
+  }
+  .reset-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
+
+  /* Text input — textarea for multi-line */
+  .text-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+    background: rgba(0,0,0,0.85); border-top: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(8px); padding: 8px 16px;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .text-bar-label {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 10px;
+    letter-spacing: 0.15em; color: rgba(255,255,255,0.35);
+    text-transform: uppercase; padding-top: 4px; white-space: nowrap;
+  }
+  .text-bar textarea {
+    flex: 1; background: transparent; border: none; outline: none; color: #fff;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 900;
+    letter-spacing: 0.05em; text-transform: uppercase; caret-color: #fff;
+    resize: none; height: 52px; line-height: 1.3;
+    overflow: hidden;
+  }
+  .text-bar textarea::placeholder { color: rgba(255,255,255,0.25); }
+
+  .hint {
+    position: fixed; bottom: 72px; left: 16px;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 10px;
+    letter-spacing: 0.1em; color: rgba(255,255,255,0.2); text-transform: uppercase;
+    pointer-events: none; z-index: 199;
+  }
+
+  .permit-btn {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3);
+    color: white; font-family: 'Barlow Condensed', sans-serif; font-size: 14px;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 12px 24px;
+    border-radius: 2px; cursor: pointer; z-index: 100; display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="scene" id="scene">
+  <div class="stage" id="stage"></div>
+</div>
+
+<!-- Sliders -->
+<div class="ctrl-wrap persp-wrap" id="perspWrap">
+  <span class="ctrl-label">depth</span>
+  <div class="slider-track">
+    <input type="range" class="ctrl-slider" id="perspSlider" min="80" max="600" value="280" step="1">
+    <div class="slider-markers"><span style="left:0%">flat</span><span style="left:100%">deep</span></div>
+  </div>
+</div>
+<div class="ctrl-wrap spread-wrap" id="spreadWrap">
+  <span class="ctrl-label">spread</span>
+  <div class="slider-track">
+    <input type="range" class="ctrl-slider" id="spreadSlider" min="0.5" max="2.5" value="1.2" step="0.01">
+    <div class="slider-markers"><span style="left:0%">tight</span><span style="left:100%">wide</span></div>
+  </div>
+</div>
+<div class="ctrl-wrap vp-wrap" id="vpWrap">
+  <span class="ctrl-label">horizon</span>
+  <div class="slider-track">
+    <input type="range" class="ctrl-slider" id="vpSlider" min="30" max="110" value="100" step="0.5">
+    <div class="slider-markers"><span style="left:0%">low</span><span style="left:100%">high</span></div>
+  </div>
+</div>
+<div class="ctrl-wrap arc-wrap" id="arcWrap">
+  <span class="ctrl-label">arc</span>
+  <div class="slider-track">
+    <input type="range" class="ctrl-slider" id="arcSlider" min="-1" max="1" value="0" step="0.01">
+    <div class="slider-markers"><span style="left:0%">←</span><span style="left:50%">straight</span><span style="left:100%">→</span></div>
+  </div>
+</div>
+<div class="ctrl-wrap lean-wrap" id="leanWrap">
+  <span class="ctrl-label">lean</span>
+  <div class="slider-track">
+    <input type="range" class="ctrl-slider" id="leanSlider" min="-30" max="30" value="0" step="0.5">
+    <div class="slider-markers"><span style="left:0%">-30</span><span style="left:50%">0</span><span style="left:100%">30</span></div>
+  </div>
+</div>
+<div class="ctrl-wrap zoom-wrap" id="zoomWrap">
+  <span class="ctrl-label">zoom</span>
+  <div class="slider-track">
+    <input type="range" class="ctrl-slider" id="zoomSlider" min="0.3" max="2.0" value="1.0" step="0.01">
+    <div class="slider-markers"><span style="left:0%">out</span><span style="left:100%">in</span></div>
+  </div>
+</div>
+<div class="ctrl-wrap size-wrap" id="sizeWrap">
+  <span class="ctrl-label">size</span>
+  <div class="slider-track">
+    <input type="range" class="ctrl-slider" id="sizeSlider" min="0.3" max="1.2" value="0.72" step="0.01">
+    <div class="slider-markers"><span style="left:0%">small</span><span style="left:100%">large</span></div>
+  </div>
+</div>
+
+<button class="reset-btn" id="resetBtn">Reset</button>
+<button class="permit-btn" id="permitBtn">Enable gyroscope</button>
+<div class="hint" id="hint">Enter = new line</div>
+
+<div class="text-bar" id="textBar">
+  <span class="text-bar-label">type</span>
+  <textarea id="textInput" placeholder="THINGS ARE&#10;LOOKING UP" spellcheck="false" autocorrect="off" autocapitalize="characters"></textarea>
+</div>
+
+<script>
+  const scene       = document.getElementById('scene');
+  const stage       = document.getElementById('stage');
+  const textInput   = document.getElementById('textInput');
+  const perspSlider = document.getElementById('perspSlider');
+  const spreadSlider= document.getElementById('spreadSlider');
+  const vpSlider    = document.getElementById('vpSlider');
+  const leanSlider  = document.getElementById('leanSlider');
+  const zoomSlider  = document.getElementById('zoomSlider');
+  const sizeSlider  = document.getElementById('sizeSlider');
+  const arcSlider   = document.getElementById('arcSlider');
+  const resetBtn    = document.getElementById('resetBtn');
+  const permitBtn   = document.getElementById('permitBtn');
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let tPersp = 280, cPersp = 280;
+  let tSpread= 1.2, cSpread= 1.2;
+  let tVP    = 100, cVP    = 100;
+  let tArc   = 0,   cArc   = 0;   // arc: -1=left sweep, 0=straight, 1=right sweep
+  let tLean  = 0,   cLean  = 0;
+  let tZoom  = 1.0, cZoom  = 1.0;
+  let tSize  = 0.72,cSize  = 0.72;
+  let tGX    = 0,   cGX    = 0;
+  let tGY    = 0,   cGY    = 0;
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  let lineEls = [];
+  let baseFontSize = 60;
+
+  // ── Build line elements ───────────────────────────────────────────────────
+  function buildLines(text) {
+    const raw   = text.toUpperCase();
+    const parts = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    stage.innerHTML = '';
+    lineEls = [];
+    if (!parts.length) return;
+
+    const sw = scene.offsetWidth;
+
+    // Measure font size from widest line
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;font-family:"Barlow Condensed",sans-serif;font-weight:900;font-size:100px;white-space:nowrap;letter-spacing:-0.02em;text-transform:uppercase;';
+    document.body.appendChild(probe);
+    let maxW = 1;
+    parts.forEach(p => { probe.textContent = p; maxW = Math.max(maxW, probe.scrollWidth); });
+    document.body.removeChild(probe);
+
+    baseFontSize = Math.max(12, (100 / maxW) * sw * cSize);
+
+    parts.forEach(text => {
+      const el = document.createElement('span');
+      el.className = 'line';
+      el.textContent = text;
+      el.style.fontSize = baseFontSize + 'px';
+      stage.appendChild(el);
+      lineEls.push(el);
+    });
+
+    layoutArc();
+  }
+
+  // ── Position lines along arc path ─────────────────────────────────────────
+  // Arc is a parabolic path: bottom line = origin (near, big),
+  // top lines recede along a curve that sweeps left or right.
+  // Each line placed at (x, y) with scale shrinking toward vanishing point.
+  function layoutArc() {
+    const n  = lineEls.length;
+    if (!n) return;
+    const sw = scene.offsetWidth;
+    const sh = scene.offsetHeight;
+
+    // Base line height at full scale
+    const lh = baseFontSize * 0.92;
+
+    lineEls.forEach((el, i) => {
+      // t: 0 = bottom/nearest, 1 = top/furthest
+      const t = n === 1 ? 0 : (n - 1 - i) / (n - 1);
+
+      // Perspective scale — lines shrink as they recede
+      const minScale = 1 / Math.max(1, cSpread);
+      const scale    = 1 - t * (1 - minScale);
+      const fs       = baseFontSize * scale;
+
+      // Arc: x offset is a quadratic function of t, direction controlled by cArc
+      // At t=0 (bottom) x=0, sweeps out as t increases
+      const arcX = cArc * sw * 0.45 * t * t;
+
+      // Y: lines stack upward, compressed by scale
+      // Accumulate y positions from bottom up
+      // Simple: y = bottom - sum of line heights so far
+      const y = sh * 0.88 - (lh * (1 + t) * 0.5 * n * scale) - (i > 0 ? 0 : 0);
+
+      // Recalculate proper stacking: place each line above the last
+      el._t     = t;
+      el._scale = scale;
+      el._arcX  = arcX;
+      el._fs    = fs;
+    });
+
+    // Stack from bottom up with accumulated heights
+    let yPos = sh * 0.92;
+    // Process in reverse (bottom = last index when i=0 is top)
+    // lineEls[0] = first typed line = top = furthest
+    // We stack from i=n-1 (bottom/near) upward
+    for (let i = n - 1; i >= 0; i--) {
+      const el = lineEls[i];
+      const t  = el._t;
+      const scale = el._scale;
+      const fs    = el._fs;
+      const arcX  = el._arcX;
+      const lineH = fs * 0.92;
+
+      el.style.fontSize = fs + 'px';
+      el.style.opacity  = (0.35 + scale * 0.65).toFixed(2);
+
+      // Angle: lines tilt to follow the arc direction
+      const tiltDeg = cArc * t * 22;
+
+      el.style.transform =
+        `translate(${sw / 2 + arcX}px, ${yPos}px) translate(-50%, -100%) rotate(${tiltDeg}deg)`;
+
+      yPos -= lineH * 0.88;
+    }
+  }
+
+  // ── Animation tick ────────────────────────────────────────────────────────
+  function tick() {
+    let dirty = false;
+    function sl(c, t, k) { const n = lerp(c, t, k); if (Math.abs(n - c) > 0.001) dirty = true; return n; }
+
+    cPersp = sl(cPersp, tPersp, 0.08);
+    cSpread= sl(cSpread,tSpread, 0.08);
+    cVP    = sl(cVP,    tVP,    0.08);
+    cArc   = sl(cArc,   tArc,   0.08);
+    cLean  = sl(cLean,  tLean,  0.08);
+    cZoom  = sl(cZoom,  tZoom,  0.08);
+    cSize  = sl(cSize,  tSize,  0.08);
+    cGX    = sl(cGX,    tGX,    0.06);
+    cGY    = sl(cGY,    tGY,    0.06);
+
+    scene.style.perspective       = cPersp + 'px';
+    scene.style.perspectiveOrigin = `50% ${cVP}%`;
+    stage.style.transform =
+      `scale(${cZoom}) rotateX(${cGX}deg) rotateY(${cGY + cLean}deg)`;
+
+    if (dirty) layoutArc();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // ── Mouse look-around ─────────────────────────────────────────────────────
+  document.addEventListener('mousemove', e => {
+    const sr = scene.getBoundingClientRect();
+    tGY = ((e.clientX - sr.left - sr.width  / 2) / (sr.width  / 2)) * 8;
+    tGX =-((e.clientY - sr.top  - sr.height / 2) / (sr.height / 2)) * 5;
+  });
+
+  // ── Gyro ─────────────────────────────────────────────────────────────────
+  function handleOrientation(e) {
+    tGX = -(Math.max(-10, Math.min(10, ((e.beta  || 0) - 90) * 0.15)));
+    tGY =   Math.max(-8,  Math.min(8,   (e.gamma || 0) * 0.1));
+  }
+
+  // ── Sliders ───────────────────────────────────────────────────────────────
+  perspSlider.addEventListener('input',  () => { tPersp  = parseFloat(perspSlider.value); });
+  spreadSlider.addEventListener('input', () => { tSpread = parseFloat(spreadSlider.value); });
+  vpSlider.addEventListener('input',     () => { tVP     = parseFloat(vpSlider.value); });
+  arcSlider.addEventListener('input',    () => { tArc    = parseFloat(arcSlider.value); });
+  leanSlider.addEventListener('input',   () => { tLean   = parseFloat(leanSlider.value); });
+  zoomSlider.addEventListener('input',   () => { tZoom   = parseFloat(zoomSlider.value); });
+  sizeSlider.addEventListener('input',   () => { tSize   = parseFloat(sizeSlider.value); buildLines(textInput.value); });
+
+  // Stop propagation on all controls
+  ['perspWrap','spreadWrap','vpWrap','arcWrap','leanWrap','zoomWrap','sizeWrap','textBar','resetBtn']
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) ['click','mousedown'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+    });
+
+  // ── Text input ────────────────────────────────────────────────────────────
+  textInput.addEventListener('input', () => buildLines(textInput.value));
+  textInput.addEventListener('mousedown', e => e.stopPropagation());
+  // Force uppercase display
+  textInput.addEventListener('keyup', () => {
+    const s = textInput.selectionStart, e2 = textInput.selectionEnd;
+    textInput.value = textInput.value.toUpperCase();
+    textInput.setSelectionRange(s, e2);
+  });
+
+  // ── Reset ─────────────────────────────────────────────────────────────────
+  resetBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    tPersp=280; tSpread=1.2; tVP=100; tArc=0; tLean=0; tZoom=1.0; tSize=0.72; tGX=0; tGY=0;
+    perspSlider.value=280; spreadSlider.value=1.2; vpSlider.value=100;
+    arcSlider.value=0; leanSlider.value=0; zoomSlider.value=1.0; sizeSlider.value=0.72;
+    textInput.value = 'THINGS ARE\nLOOKING UP';
+    buildLines(textInput.value);
+  });
+
+  // ── Gyro permission ───────────────────────────────────────────────────────
+  function startGyro() { window.addEventListener('deviceorientation', handleOrientation, true); permitBtn.style.display = 'none'; }
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    permitBtn.style.display = 'block';
+    permitBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      DeviceOrientationEvent.requestPermission().then(s => { if (s === 'granted') startGyro(); }).catch(console.error);
+    });
+  } else if (window.DeviceOrientationEvent) { startGyro(); }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  textInput.value = 'THINGS ARE\nLOOKING UP';
+  buildLines(textInput.value);
+  window.addEventListener('resize', () => buildLines(textInput.value));
+</script>
+</body>
+</html>
