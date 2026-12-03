@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ripple Grid Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #161618;
+    --surface2: #1e1e21;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.14);
+    --text: #f0ede8;
+    --muted: #888580;
+    --accent: #c4c4c8;
+    --accent2: #7eb8d4;
+    --danger: #e06c6c;
+    --radius: 6px;
+    --mono: 'DM Mono', monospace;
+    --serif: 'Instrument Serif', serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    height: 48px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: 0.01em;
+  }
+
+  .logo span {
+    font-family: var(--mono);
+    font-style: normal;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 2px; }
+
+  .section {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+  }
+
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .field-label .val {
+    color: var(--accent);
+    font-weight: 500;
+    min-width: 36px;
+    text-align: right;
+  }
+
+  select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888580' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  select:focus { border-color: var(--border-hover); }
+
+  input[type=range] {
+    width: 100%;
+    height: 3px;
+    -webkit-appearance: none;
+    background: var(--surface2);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.2); }
+
+  .color-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .color-field {
+    flex: 1;
+  }
+
+  .color-field .field-label { font-size: 11px; }
+
+  input[type=color] {
+    width: 100%;
+    height: 32px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2px 4px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: none; border-radius: 3px; }
+
+  /* ORIGINS */
+  .origin-list { display: flex; flex-direction: column; gap: 4px; min-height: 20px; }
+
+  .origin-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: var(--muted);
+    animation: chipIn 0.15s ease;
+  }
+
+  @keyframes chipIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .origin-chip .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+
+  .origin-chip .name { flex: 1; }
+
+  .origin-chip .rm {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 2px;
+    font-family: var(--mono);
+    transition: color 0.15s;
+  }
+
+  .origin-chip .rm:hover { color: var(--danger); }
+
+  .empty-hint {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+    opacity: 0.6;
+  }
+
+  /* BUTTONS */
+  btn, button {
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: all 0.15s;
+    border: 1px solid var(--border);
+  }
+
+  button {
+    background: var(--surface2);
+    color: var(--text);
+    padding: 7px 14px;
+    letter-spacing: 0.04em;
+  }
+
+  button:hover { border-color: var(--border-hover); background: rgba(255,255,255,0.06); }
+  button:active { transform: scale(0.97); }
+
+  button.ghost {
+    background: transparent;
+    color: var(--muted);
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  button.ghost:hover { color: var(--text); }
+
+  button.primary {
+    background: var(--accent);
+    color: #0e0e0f;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+
+  button.primary:hover { background: #dadade; border-color: #dadade; }
+
+  button.icon-btn {
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sidebar-footer {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row button { flex: 1; }
+
+  button.toggle-btn {
+    background: var(--surface2);
+    color: var(--muted);
+  }
+  button.toggle-btn.active {
+    background: var(--accent);
+    color: #0e0e0f;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+
+  .grad-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: -2px;
+    background: linear-gradient(90deg, #00bcff, #89d329);
+    border: 1px solid var(--border-hover);
+  }
+
+  /* CANVAS AREA */
+  .canvas-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(200,184,154,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 80%, rgba(126,184,212,0.04) 0%, transparent 60%),
+      var(--bg);
+    position: relative;
+  }
+
+  /* Subtle grid bg */
+  .canvas-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
+  #svg-canvas {
+    background: #fff;
+    cursor: crosshair;
+    border-radius: 3px;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.08),
+      0 20px 60px rgba(0,0,0,0.5);
+    max-width: 100%;
+    max-height: 100%;
+    position: relative;
+    z-index: 1;
+    transition: box-shadow 0.2s;
+    flex-shrink: 0;
+  }
+
+  #svg-canvas:hover {
+    box-shadow:
+      0 0 0 1px rgba(200,184,154,0.3),
+      0 24px 70px rgba(0,0,0,0.6);
+  }
+
+  .canvas-hint {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.6;
+  }
+
+  /* spread hint */
+  .spread-hint {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+    opacity: 0.7;
+  }
+
+  /* randomise flash */
+  @keyframes flash {
+    0% { opacity: 1; }
+    50% { opacity: 0.3; }
+    100% { opacity: 1; }
+  }
+  .flashing { animation: flash 0.3s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Ripple <span>Grid Generator</span></div>
+  <div class="header-actions">
+    <button class="ghost" id="clear-btn">Clear origins</button>
+    <button class="icon-btn" id="randomise-btn">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11 2h3v3M13 2l-4 4M5 14H2v-3M2 14l4-4M11 14h3v-3M13 14l-4-4M5 2H2v3M2 2l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Randomise
+    </button>
+    <button class="primary icon-btn" id="download-btn">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Export SVG
+    </button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+
+    <div class="section">
+      <div class="section-title">Canvas</div>
+      <div class="field">
+        <div class="field-label">Layout</div>
+        <select id="layout">
+          <option value="16:9">16:9 widescreen</option>
+          <option value="4:3">4:3 standard</option>
+          <option value="1:1">1:1 square</option>
+          <option value="A4P">A4 portrait</option>
+          <option value="A4L">A4 landscape</option>
+          <option value="2:1">2:1 panoramic</option>
+          <option value="9:16">9:16 vertical</option>
+          <option value="3:2">3:2 photo</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">Line style</div>
+        <div class="btn-row" style="margin-bottom:0;">
+          <button id="style-black" class="toggle-btn active">Black</button>
+          <button id="style-gradient" class="toggle-btn">Gradient</button>
+        </div>
+      </div>
+      <div class="field" id="flip-row" style="display:none;">
+        <button id="flip-gradient-btn" style="width:100%;">
+          <span class="grad-swatch" id="grad-swatch"></span>
+          Flip gradient direction
+        </button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Ripple</div>
+      <div class="field">
+        <div class="field-label">Base gap <span class="val" id="base-gap-val">28px</span></div>
+        <input type="range" id="base-gap" min="2" max="200" value="28" step="1">
+      </div>
+      <div class="field">
+        <div class="field-label">Easing <span class="val" id="easing-val">0.00</span></div>
+        <input type="range" id="easing" min="-1" max="1" value="0" step="0.01">
+        <div class="spread-hint"><span>ease in (tight→open)</span><span>ease out</span></div>
+      </div>
+      <div class="field">
+        <div class="field-label">Max rings <span class="val" id="max-rings-val">18</span></div>
+        <input type="range" id="max-rings" min="3" max="50" value="18" step="1">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Cluster</div>
+      <div class="field">
+        <div class="field-label">Position <span class="val" id="cluster-pos-val">50%</span></div>
+        <input type="range" id="cluster-pos" min="0" max="100" value="50" step="1">
+        <div class="spread-hint"><span>centre</span><span>edge</span></div>
+      </div>
+      <div class="field">
+        <div class="field-label">Strength <span class="val" id="cluster-str-val">0.0</span></div>
+        <input type="range" id="cluster-str" min="0" max="1" value="0" step="0.01">
+        <div class="spread-hint"><span>none</span><span>dense</span></div>
+      </div>
+      <div class="field">
+        <div class="field-label">Width <span class="val" id="cluster-width-val">0.15</span></div>
+        <input type="range" id="cluster-width" min="0.03" max="0.5" value="0.15" step="0.01">
+        <div class="spread-hint"><span>narrow</span><span>wide</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Style</div>
+      <div class="field">
+        <div class="field-label">Line weight <span class="val" id="line-weight-val">0.8</span></div>
+        <input type="range" id="line-weight" min="0.2" max="2" value="0.8" step="0.1">
+      </div>
+      <div class="field">
+        <div class="field-label">Opacity fade <span class="val" id="fade-val">0.60</span></div>
+        <input type="range" id="fade" min="0" max="1" value="0.6" step="0.05">
+      </div>
+      <div class="field">
+        <div class="field-label">Weight taper <span class="val" id="taper-val">0.5</span></div>
+        <input type="range" id="taper" min="-1" max="1" value="0.5" step="0.05">
+        <div class="spread-hint"><span>thickens out</span><span>none</span><span>thins out</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Grid overlay</div>
+      <div class="field">
+        <div class="btn-row" style="margin-bottom:0;">
+          <button id="grid-toggle" class="toggle-btn">Show grid</button>
+          <button id="grid-export-toggle" class="toggle-btn" title="Include grid in SVG export">Export grid</button>
+        </div>
+      </div>
+      <div id="grid-controls" style="display:none;">
+        <div class="field" style="margin-top:10px;">
+          <div class="field-label">Margin <span class="val" id="grid-margin-val">60px</span></div>
+          <input type="range" id="grid-margin" min="0" max="200" value="60" step="2">
+        </div>
+        <div class="field">
+          <div class="field-label">Columns <span class="val" id="grid-cols-val">12</span></div>
+          <input type="range" id="grid-cols" min="1" max="24" value="12" step="1">
+        </div>
+        <div class="field">
+          <div class="field-label">Gutter <span class="val" id="grid-gutter-val">20px</span></div>
+          <input type="range" id="grid-gutter" min="0" max="80" value="20" step="2">
+        </div>
+      </div>
+    </div>
+
+    <div class="section" style="flex:1;">
+      <div class="section-title">Origin</div>
+      <div class="origin-list" id="origin-list">
+        <div class="empty-hint">Click the canvas to place origin</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="canvas-wrap">
+    <svg id="svg-canvas"></svg>
+    <div class="canvas-hint">click to place origin · drag to move</div>
+  </div>
+</div>
+
+<script>
+const LAYOUTS = {
+  '16:9': [1600, 900],
+  '4:3':  [1200, 900],
+  '1:1':  [900, 900],
+  'A4P':  [794, 1123],
+  'A4L':  [1123, 794],
+  '2:1':  [1600, 800],
+  '9:16': [900, 1600],
+  '3:2':  [1200, 800],
+};
+
+let origins = [];
+let W = 1600, H = 900;
+let animFrame = null;
+let gridVisible = false;
+let gridExport = false;
+
+const svgEl = document.getElementById('svg-canvas');
+const ns = 'http://www.w3.org/2000/svg';
+
+function g(id) { return document.getElementById(id); }
+function fv(id) { return parseFloat(g(id).value); }
+function iv(id) { return parseInt(g(id).value); }
+function sv(id) { return g(id).value; }
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace('#',''), 16);
+  return [(n>>16)&255, (n>>8)&255, n&255];
+}
+
+// --- Line style: black or radial gradient between two brand colors ---
+const GRADIENT_COLORS = ['#00bcff', '#89d329'];
+let lineStyleMode = 'black'; // 'black' | 'gradient'
+let gradientFlipped = false;
+const BLACK_LINE = '#1a1a1a';
+
+function currentGradientStops() {
+  // [centerColor, outerColor]
+  return gradientFlipped ? [GRADIENT_COLORS[1], GRADIENT_COLORS[0]] : [GRADIENT_COLORS[0], GRADIENT_COLORS[1]];
+}
+
+function lerpColor(hexA, hexB, t) {
+  const [r1, g1, b1] = hexToRgb(hexA);
+  const [r2, g2, b2] = hexToRgb(hexB);
+  const r = Math.round(r1 + (r2 - r1) * t);
+  const gg = Math.round(g1 + (g2 - g1) * t);
+  const b = Math.round(b1 + (b2 - b1) * t);
+  return [r, gg, b];
+}
+
+// Returns [r,g,b] for a ring at given progress (0=center, 1=outer), respecting current line style
+function ringColor(progress) {
+  if (lineStyleMode === 'black') return hexToRgb(BLACK_LINE);
+  const [centerHex, outerHex] = currentGradientStops();
+  return lerpColor(centerHex, outerHex, progress);
+}
+
+function setLineStyle(mode) {
+  lineStyleMode = mode;
+  g('style-black').classList.toggle('active', mode === 'black');
+  g('style-gradient').classList.toggle('active', mode === 'gradient');
+  g('flip-row').style.display = mode === 'gradient' ? 'block' : 'none';
+}
+
+function updateGradientUI() {
+  const [centerHex, outerHex] = currentGradientStops();
+  g('grad-swatch').style.background = `linear-gradient(90deg, ${centerHex}, ${outerHex})`;
+}
+
+// Compute the gap multiplier for a ring at normalised position t (0=centre, 1=edge)
+// easing: -1 = strong ease-in (tight→open), 0 = uniform, +1 = strong ease-out (open→tight)
+// cluster: Gaussian compression dip at clusterPos with given strength and width
+function gapMultiplier(t, easing, clusterStr, clusterPos, clusterWidth) {
+  // Easing: map t through a power curve
+  // ease-in (easing<0): gaps grow → exponent > 1
+  // ease-out (easing>0): gaps shrink → exponent < 1
+  const exp = easing < 0
+    ? 1 + (-easing) * 3   // 1..4
+    : easing > 0
+    ? 1 / (1 + easing * 3) // 1..0.25
+    : 1;
+  const easedMultiplier = Math.pow(Math.max(t, 0.001), exp - 1) * exp; // derivative of t^exp, normalised
+  // Cluster: Gaussian dip — reduces gap at clusterPos (rings compress there)
+  const dip = clusterStr > 0
+    ? 1 - clusterStr * Math.exp(-Math.pow((t - clusterPos) / clusterWidth, 2) * 4)
+    : 1;
+  return Math.max(0.05, easedMultiplier * dip);
+}
+
+// Compute radius of ring `ring` by summing per-ring gaps (1-indexed)
+function getRadius(ring, baseGap, easing, clusterStr, clusterPos, clusterWidth, totalRings) {
+  const N = Math.max(ring, totalRings);
+  let r = 0;
+  for (let i = 1; i <= ring; i++) {
+    const t = (i - 0.5) / N; // midpoint of this ring's position in [0,1]
+    r += baseGap * gapMultiplier(t, easing, clusterStr, clusterPos, clusterWidth);
+  }
+  return r;
+}
+
+// Returns the minimum ring count so the outermost ring clears the canvas diagonal from origin.
+function minRingsToFill(ox, oy, baseGap, easing) {
+  const corners = [
+    Math.sqrt(ox*ox + oy*oy),
+    Math.sqrt((W-ox)*(W-ox) + oy*oy),
+    Math.sqrt(ox*ox + (H-oy)*(H-oy)),
+    Math.sqrt((W-ox)*(W-ox) + (H-oy)*(H-oy))
+  ];
+  const needed = Math.max(...corners);
+  // Rough estimate for initial ring count, then refine
+  const roughN = Math.ceil(needed / baseGap) * 3;
+  for (let r = 1; r <= Math.max(roughN, 2000); r++) {
+    if (getRadius(r, baseGap, easing, 0, 0.5, 0.15, r) >= needed) return r;
+  }
+  return Infinity;
+}
+
+function updateLabels() {
+  g('base-gap-val').textContent = iv('base-gap') + 'px';
+  g('easing-val').textContent = fv('easing').toFixed(2);
+  g('max-rings-val').textContent = iv('max-rings');
+  g('line-weight-val').textContent = fv('line-weight').toFixed(1);
+  g('fade-val').textContent = fv('fade').toFixed(2);
+  g('taper-val').textContent = fv('taper').toFixed(2);
+  g('cluster-pos-val').textContent = iv('cluster-pos') + '%';
+  g('cluster-str-val').textContent = fv('cluster-str').toFixed(2);
+  g('cluster-width-val').textContent = fv('cluster-width').toFixed(2);
+  g('grid-margin-val').textContent = iv('grid-margin') + 'px';
+  g('grid-cols-val').textContent = iv('grid-cols');
+  g('grid-gutter-val').textContent = iv('grid-gutter') + 'px';
+}
+
+// Build an SVG <g> element (or SVG string) containing the column grid overlay
+function buildGridElements(svgNS, asString, cw, ch) {
+  const margin = iv('grid-margin');
+  const cols = iv('grid-cols');
+  const gutter = iv('grid-gutter');
+  const usableW = cw - margin * 2;
+  const totalGutters = (cols - 1) * gutter;
+  const colW = (usableW - totalGutters) / cols;
+  const GRID_COLOR = 'rgba(0,188,255,0.18)';
+  const MARGIN_COLOR = 'rgba(0,188,255,0.10)';
+  const OUTLINE_COLOR = 'rgba(0,188,255,0.35)';
+
+  if (asString) {
+    let s = `<g id="grid-overlay">`;
+    // Margin bands
+    if (margin > 0) {
+      s += `<rect x="0" y="0" width="${margin}" height="${ch}" fill="${MARGIN_COLOR}"/>`;
+      s += `<rect x="${cw - margin}" y="0" width="${margin}" height="${ch}" fill="${MARGIN_COLOR}"/>`;
+    }
+    // Column fills
+    for (let i = 0; i < cols; i++) {
+      const x = margin + i * (colW + gutter);
+      s += `<rect x="${x.toFixed(2)}" y="0" width="${colW.toFixed(2)}" height="${ch}" fill="${GRID_COLOR}"/>`;
+    }
+    // Outline
+    s += `<rect x="${margin}" y="0" width="${usableW.toFixed(2)}" height="${ch}" fill="none" stroke="${OUTLINE_COLOR}" stroke-width="1"/>`;
+    // Gutter dividers (vertical lines at gutter edges)
+    for (let i = 1; i < cols; i++) {
+      const x1 = margin + i * (colW + gutter) - gutter;
+      const x2 = margin + i * (colW + gutter);
+      s += `<line x1="${x1.toFixed(2)}" y1="0" x2="${x1.toFixed(2)}" y2="${ch}" stroke="${OUTLINE_COLOR}" stroke-width="0.5" stroke-dasharray="4,4"/>`;
+      s += `<line x1="${x2.toFixed(2)}" y1="0" x2="${x2.toFixed(2)}" y2="${ch}" stroke="${OUTLINE_COLOR}" stroke-width="0.5" stroke-dasharray="4,4"/>`;
+    }
+    s += `</g>`;
+    return s;
+  } else {
+    const grp = document.createElementNS(svgNS, 'g');
+    grp.setAttribute('id', 'grid-overlay');
+    function rect(x, y, w, h, fill, stroke, sw) {
+      const el = document.createElementNS(svgNS, 'rect');
+      el.setAttribute('x', x); el.setAttribute('y', y);
+      el.setAttribute('width', w); el.setAttribute('height', h);
+      el.setAttribute('fill', fill || 'none');
+      if (stroke) { el.setAttribute('stroke', stroke); el.setAttribute('stroke-width', sw || 1); }
+      el.style.pointerEvents = 'none';
+      return el;
+    }
+    function line(x1, y1, x2, y2, stroke, sw, dash) {
+      const el = document.createElementNS(svgNS, 'line');
+      el.setAttribute('x1', x1); el.setAttribute('y1', y1);
+      el.setAttribute('x2', x2); el.setAttribute('y2', y2);
+      el.setAttribute('stroke', stroke); el.setAttribute('stroke-width', sw);
+      if (dash) el.setAttribute('stroke-dasharray', dash);
+      el.style.pointerEvents = 'none';
+      return el;
+    }
+    if (margin > 0) {
+      grp.appendChild(rect(0, 0, margin, ch, MARGIN_COLOR));
+      grp.appendChild(rect(cw - margin, 0, margin, ch, MARGIN_COLOR));
+    }
+    for (let i = 0; i < cols; i++) {
+      const x = margin + i * (colW + gutter);
+      grp.appendChild(rect(x.toFixed(2), 0, colW.toFixed(2), ch, GRID_COLOR));
+    }
+    grp.appendChild(rect(margin, 0, usableW.toFixed(2), ch, 'none', OUTLINE_COLOR, 1));
+    for (let i = 1; i < cols; i++) {
+      const x1 = margin + i * (colW + gutter) - gutter;
+      const x2 = margin + i * (colW + gutter);
+      grp.appendChild(line(x1.toFixed(2), 0, x1.toFixed(2), ch, OUTLINE_COLOR, 0.5, '4,4'));
+      grp.appendChild(line(x2.toFixed(2), 0, x2.toFixed(2), ch, OUTLINE_COLOR, 0.5, '4,4'));
+    }
+    return grp;
+  }
+}
+
+function resizeSVG() {
+  const [lw, lh] = LAYOUTS[sv('layout')];
+  W = lw; H = lh;
+  const wrap = svgEl.parentElement;
+  const pw = wrap.clientWidth - 48;
+  const ph = wrap.clientHeight - 48;
+  const scale = Math.min(pw / W, ph / H);
+  svgEl.style.width = Math.floor(W * scale) + 'px';
+  svgEl.style.height = Math.floor(H * scale) + 'px';
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+function render() {
+  updateLabels();
+  resizeSVG();
+
+  const bg = '#ffffff';
+  const baseGap = fv('base-gap');
+  const easing = fv('easing');
+  const maxRings = iv('max-rings');
+  const lineWeight = fv('line-weight');
+  const fade = fv('fade');
+  const taper = fv('taper');
+  const clusterStr = fv('cluster-str');
+  const clusterPos = iv('cluster-pos') / 100;
+  const clusterWidth = fv('cluster-width');
+  const diagonal = Math.sqrt(W*W + H*H);
+
+  while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+
+  // Defs
+  const defs = document.createElementNS(ns, 'defs');
+  const clip = document.createElementNS(ns, 'clipPath');
+  clip.setAttribute('id', 'rc');
+  const cr = document.createElementNS(ns, 'rect');
+  cr.setAttribute('width', W); cr.setAttribute('height', H);
+  clip.appendChild(cr); defs.appendChild(clip);
+  svgEl.appendChild(defs);
+
+  // Background
+  const bgRect = document.createElementNS(ns, 'rect');
+  bgRect.setAttribute('width', W); bgRect.setAttribute('height', H);
+  bgRect.setAttribute('fill', bg);
+  svgEl.appendChild(bgRect);
+
+  // Rings group
+  const gEl = document.createElementNS(ns, 'g');
+  gEl.setAttribute('clip-path', 'url(#rc)');
+
+  for (const o of origins) {
+    const minRings = minRingsToFill(o.x, o.y, baseGap, easing);
+    const rings = (minRings === Infinity) ? maxRings : Math.max(minRings, maxRings);
+    for (let ring = 1; ring <= rings; ring++) {
+      const radius = getRadius(ring, baseGap, easing, clusterStr, clusterPos, clusterWidth, rings);
+      if (radius > diagonal * 1.5) break;
+      const progress = (ring - 1) / Math.max(rings - 1, 1);
+      const opacity = Math.max(0, 1 - progress * fade);
+      const sw = Math.max(0.1, lineWeight * (1 + progress * (-taper)));
+      const [r, gg, b] = ringColor(progress);
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', o.x.toFixed(2));
+      c.setAttribute('cy', o.y.toFixed(2));
+      c.setAttribute('r', Math.max(0.1, radius).toFixed(2));
+      c.setAttribute('fill', 'none');
+      c.setAttribute('stroke', `rgba(${r},${gg},${b},${opacity.toFixed(3)})`);
+      c.setAttribute('stroke-width', sw.toFixed(2));
+      gEl.appendChild(c);
+    }
+  }
+
+  svgEl.appendChild(gEl);
+
+  // Origin dots (interactive)
+  origins.forEach((o, i) => {
+    const hitArea = document.createElementNS(ns, 'circle');
+    hitArea.setAttribute('cx', o.x.toFixed(2));
+    hitArea.setAttribute('cy', o.y.toFixed(2));
+    hitArea.setAttribute('r', '16');
+    hitArea.setAttribute('fill', 'transparent');
+    hitArea.style.cursor = 'grab';
+
+    const [dr, dg, db] = ringColor(0);
+    const dotColor = `rgb(${dr},${dg},${db})`;
+
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', o.x.toFixed(2));
+    dot.setAttribute('cy', o.y.toFixed(2));
+    dot.setAttribute('r', '5');
+    dot.setAttribute('fill', dotColor);
+    dot.setAttribute('fill-opacity', '0.85');
+    dot.setAttribute('stroke', bg);
+    dot.setAttribute('stroke-width', '2');
+    dot.style.cursor = 'grab';
+    dot.style.pointerEvents = 'none';
+
+    const crossSize = 8;
+    const x1 = document.createElementNS(ns, 'line');
+    x1.setAttribute('x1', (o.x - crossSize/2).toFixed(1));
+    x1.setAttribute('y1', (o.y - crossSize/2).toFixed(1));
+    x1.setAttribute('x2', (o.x + crossSize/2).toFixed(1));
+    x1.setAttribute('y2', (o.y + crossSize/2).toFixed(1));
+    x1.setAttribute('stroke', bg);
+    x1.setAttribute('stroke-width', '1.5');
+    x1.setAttribute('stroke-linecap', 'round');
+    x1.style.pointerEvents = 'none';
+
+    const x2 = document.createElementNS(ns, 'line');
+    x2.setAttribute('x1', (o.x + crossSize/2).toFixed(1));
+    x2.setAttribute('y1', (o.y - crossSize/2).toFixed(1));
+    x2.setAttribute('x2', (o.x - crossSize/2).toFixed(1));
+    x2.setAttribute('y2', (o.y + crossSize/2).toFixed(1));
+    x2.setAttribute('stroke', bg);
+    x2.setAttribute('stroke-width', '1.5');
+    x2.setAttribute('stroke-linecap', 'round');
+    x2.style.pointerEvents = 'none';
+
+    svgEl.appendChild(dot);
+    svgEl.appendChild(x1);
+    svgEl.appendChild(x2);
+    svgEl.appendChild(hitArea);
+  });
+
+  // Grid overlay (preview only — not clipped, sits on top)
+  if (gridVisible) {
+    svgEl.appendChild(buildGridElements(ns, false, W, H));
+  }
+
+  renderOriginList();
+}
+
+function renderOriginList() {
+  const list = g('origin-list');
+  list.innerHTML = '';
+  if (origins.length === 0) {
+    list.innerHTML = '<div class="empty-hint">Click the canvas to place origin</div>';
+    return;
+  }
+  const o = origins[0];
+  const xp = Math.round(o.x / W * 100);
+  const yp = Math.round(o.y / H * 100);
+  const chip = document.createElement('div');
+  chip.className = 'origin-chip';
+  chip.innerHTML = `<div class="dot"></div><span class="name">${xp}% &nbsp;·&nbsp; ${yp}%</span>`;
+  list.appendChild(chip);
+}
+
+// --- Canvas interaction: click to add (max 5), drag to move, dot-click to remove ---
+let dragIndex = -1;
+let dragOffX = 0, dragOffY = 0;
+let didDrag = false;
+const DRAG_THRESHOLD = 4; // px in SVG coords before we count as a drag
+
+function svgCoords(e) {
+  const rect = svgEl.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (W / rect.width),
+    y: (e.clientY - rect.top)  * (H / rect.height)
+  };
+}
+
+function hitOriginIndex(x, y) {
+  const HIT_R = 20; // SVG units
+  for (let i = origins.length - 1; i >= 0; i--) {
+    const dx = origins[i].x - x, dy = origins[i].y - y;
+    if (Math.sqrt(dx*dx + dy*dy) <= HIT_R) return i;
+  }
+  return -1;
+}
+
+let mouseDownOnCanvas = false;
+
+svgEl.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  mouseDownOnCanvas = true;
+  const { x, y } = svgCoords(e);
+  const hit = hitOriginIndex(x, y);
+  if (hit !== -1) {
+    dragIndex = hit;
+    dragOffX = origins[hit].x - x;
+    dragOffY = origins[hit].y - y;
+    didDrag = false;
+    svgEl.style.cursor = 'grabbing';
+  } else {
+    dragIndex = -1;
+  }
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (dragIndex === -1) return;
+  const { x, y } = svgCoords(e);
+  const nx = x + dragOffX, ny = y + dragOffY;
+  const dx = nx - origins[dragIndex].x, dy = ny - origins[dragIndex].y;
+  if (!didDrag && Math.sqrt(dx*dx + dy*dy) > DRAG_THRESHOLD) didDrag = true;
+  if (didDrag) {
+    origins[dragIndex] = { x: Math.max(0, Math.min(W, nx)), y: Math.max(0, Math.min(H, ny)) };
+    render();
+  }
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button !== 0) return;
+  const wasDragging = dragIndex !== -1;
+  const wasDrag = didDrag;
+  const lastIndex = dragIndex;
+  const startedOnCanvas = mouseDownOnCanvas;
+  dragIndex = -1;
+  mouseDownOnCanvas = false;
+  svgEl.style.cursor = '';
+
+  if (!wasDragging && startedOnCanvas) {
+    const { x, y } = svgCoords(e);
+    origins = [{ x, y }];
+    render();
+  } else if (wasDragging && !wasDrag) {
+    // Click on dot without dragging — do nothing for single origin
+  }
+});
+
+// Touch support
+svgEl.addEventListener('touchstart', (e) => {
+  const t = e.touches[0];
+  const { x, y } = svgCoords(t);
+  const hit = hitOriginIndex(x, y);
+  if (hit !== -1) {
+    dragIndex = hit;
+    dragOffX = origins[hit].x - x;
+    dragOffY = origins[hit].y - y;
+    didDrag = false;
+  } else {
+    dragIndex = -2; // sentinel: touch started on blank canvas
+    dragOffX = x; dragOffY = y; // store start pos for threshold
+    didDrag = false;
+  }
+}, { passive: true });
+
+window.addEventListener('touchmove', (e) => {
+  if (dragIndex === -1) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  const { x, y } = svgCoords(t);
+  if (dragIndex >= 0) {
+    const nx = x + dragOffX, ny = y + dragOffY;
+    const dx = nx - origins[dragIndex].x, dy = ny - origins[dragIndex].y;
+    if (!didDrag && Math.sqrt(dx*dx + dy*dy) > DRAG_THRESHOLD) didDrag = true;
+    if (didDrag) {
+      origins[dragIndex] = { x: Math.max(0, Math.min(W, nx)), y: Math.max(0, Math.min(H, ny)) };
+      render();
+    }
+  }
+}, { passive: false });
+
+window.addEventListener('touchend', (e) => {
+  const wasDrag = didDrag;
+  const lastIndex = dragIndex;
+  dragIndex = -1;
+  if (lastIndex === -2 && !wasDrag) {
+    const t = e.changedTouches[0];
+    const { x, y } = svgCoords(t);
+    origins = [{ x, y }];
+    render();
+  }
+});
+
+// Clear — reset origin to centre
+g('clear-btn').addEventListener('click', () => {
+  origins = [{ x: W * 0.5, y: H * 0.5 }];
+  render();
+});
+
+// Line style toggle
+g('style-black').addEventListener('click', () => { setLineStyle('black'); render(); });
+g('style-gradient').addEventListener('click', () => { setLineStyle('gradient'); updateGradientUI(); render(); });
+g('flip-gradient-btn').addEventListener('click', () => {
+  gradientFlipped = !gradientFlipped;
+  updateGradientUI();
+  render();
+});
+updateGradientUI();
+
+// Randomise
+g('randomise-btn').addEventListener('click', () => {
+  const [lw, lh] = LAYOUTS[sv('layout')];
+  W = lw; H = lh;
+
+  // Single origin — on canvas or slightly off an edge
+  const offEdge = Math.random() < 0.3;
+  let ox, oy;
+  if (offEdge) {
+    const edge = Math.floor(Math.random() * 4);
+    const off = 0.1 + Math.random() * 0.2;
+    if (edge === 0)      { ox = W * (0.2 + Math.random() * 0.6); oy = -H * off; }
+    else if (edge === 1) { ox = W * (1 + off);                   oy = H * (0.2 + Math.random() * 0.6); }
+    else if (edge === 2) { ox = W * (0.2 + Math.random() * 0.6); oy = H * (1 + off); }
+    else                 { ox = -W * off;                         oy = H * (0.2 + Math.random() * 0.6); }
+  } else {
+    ox = W * (0.15 + Math.random() * 0.7);
+    oy = H * (0.15 + Math.random() * 0.7);
+  }
+  origins = [{ x: ox, y: oy }];
+
+  const baseGap = 28 + Math.floor(Math.random() * 40);
+  const easing = (-0.8 + Math.random() * 1.6);
+  const minR = minRingsToFill(ox, oy, baseGap, easing);
+  g('base-gap').value = baseGap;
+  g('easing').value = easing.toFixed(2);
+  g('max-rings').value = (minR === Infinity ? 30 : minR) + Math.floor(Math.random() * 10);
+
+  // Cluster — 50% chance of meaningful cluster
+  const hasCluster = Math.random() < 0.5;
+  g('cluster-str').value = hasCluster ? (0.3 + Math.random() * 0.6).toFixed(2) : '0';
+  g('cluster-pos').value = Math.floor(20 + Math.random() * 60);
+  g('cluster-width').value = (0.05 + Math.random() * 0.3).toFixed(2);
+
+  g('line-weight').value = (0.3 + Math.random() * 1.7).toFixed(1);
+  g('fade').value = (0.15 + Math.random() * 0.8).toFixed(2);
+  g('taper').value = (-0.8 + Math.random() * 1.6).toFixed(2);
+
+  setLineStyle(Math.random() < 0.5 ? 'black' : 'gradient');
+  gradientFlipped = Math.random() < 0.5;
+  updateGradientUI();
+
+  svgEl.classList.add('flashing');
+  setTimeout(() => svgEl.classList.remove('flashing'), 300);
+  render();
+});
+
+// Download
+g('download-btn').addEventListener('click', () => {
+  const [lw, lh] = LAYOUTS[sv('layout')];
+  const bg = '#ffffff';
+  const baseGap = fv('base-gap');
+  const easing = fv('easing');
+  const maxRings = iv('max-rings');
+  const lineWeight = fv('line-weight');
+  const fade = fv('fade');
+  const taper = fv('taper');
+  const clusterStr = fv('cluster-str');
+  const clusterPos = iv('cluster-pos') / 100;
+  const clusterWidth = fv('cluster-width');
+  const diagonal = Math.sqrt(lw*lw + lh*lh);
+  let circles = '';
+
+  for (const o of origins) {
+    const minRings = minRingsToFill(o.x, o.y, baseGap, easing);
+    const rings = (minRings === Infinity) ? maxRings : Math.max(minRings, maxRings);
+    for (let ring = 1; ring <= rings; ring++) {
+      const radius = getRadius(ring, baseGap, easing, clusterStr, clusterPos, clusterWidth, rings);
+      if (radius > diagonal * 1.5) break;
+      const progress = (ring - 1) / Math.max(rings - 1, 1);
+      const opacity = Math.max(0, 1 - progress * fade);
+      const sw = Math.max(0.1, lineWeight * (1 + progress * (-taper)));
+      const [r, gg, b] = ringColor(progress);
+      circles += `<circle cx="${o.x.toFixed(2)}" cy="${o.y.toFixed(2)}" r="${Math.max(0.1, radius).toFixed(2)}" fill="none" stroke="rgba(${r},${gg},${b},${opacity.toFixed(3)})" stroke-width="${sw.toFixed(2)}"/>`;
+    }
+  }
+
+  const gridStr = gridExport ? buildGridElements(null, true, lw, lh) : '';
+
+  const svgStr = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lw} ${lh}" width="${lw}" height="${lh}">
+  <rect width="${lw}" height="${lh}" fill="${bg}"/>
+  <clipPath id="clip"><rect width="${lw}" height="${lh}"/></clipPath>
+  <g clip-path="url(#clip)">${circles}</g>
+  ${gridStr}
+</svg>`;
+
+  const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ripple-${sv('layout').replace(':','-')}.svg`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// Grid controls
+g('grid-toggle').addEventListener('click', () => {
+  gridVisible = !gridVisible;
+  g('grid-toggle').classList.toggle('active', gridVisible);
+  g('grid-controls').style.display = gridVisible ? 'block' : 'none';
+  // If hiding grid, also turn off export
+  if (!gridVisible) {
+    gridExport = false;
+    g('grid-export-toggle').classList.remove('active');
+  }
+  render();
+});
+
+g('grid-export-toggle').addEventListener('click', () => {
+  gridExport = !gridExport;
+  g('grid-export-toggle').classList.toggle('active', gridExport);
+  // Auto-show grid when export enabled
+  if (gridExport && !gridVisible) {
+    gridVisible = true;
+    g('grid-toggle').classList.add('active');
+    g('grid-controls').style.display = 'block';
+    render();
+  }
+});
+
+['grid-margin','grid-cols','grid-gutter'].forEach(id => {
+  g(id).addEventListener('input', () => { updateLabels(); if (gridVisible) render(); });
+});
+
+// Live controls
+['layout','base-gap','easing','max-rings','line-weight','fade','taper','cluster-str','cluster-pos','cluster-width'].forEach(id => {
+  g(id).addEventListener('input', render);
+  g(id).addEventListener('change', render);
+});
+
+// Resize
+window.addEventListener('resize', () => {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animFrame = requestAnimationFrame(render);
+});
+
+// Init
+origins = [{ x: 800, y: 450 }];
+const initMin = minRingsToFill(800, 450, 28, 0);
+g('max-rings').value = initMin + 4;
+render();
+</script>
+</body>
+</html>
