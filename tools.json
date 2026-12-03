@@ -82,7 +82,7 @@
     "description": "Type that reacts to fluctuations in voice",
     "author": "David Whitfield",
     "tags": ["image"]
-  }
+  },
   {
     "name": "Voice generating type",
     "folder": "tremor-type",
