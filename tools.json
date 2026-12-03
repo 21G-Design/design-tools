@@ -40,11 +40,55 @@
     "description": "Mixing fonts",
     "author": "David Whitfield",
     "tags": ["image"]
-  }, {
+  }, 
+    {
     "name": "Convergence Type",
     "folder": "Convergence",
     "description": "Pinch typography",
     "author": "David Whitfield",
     "tags": ["image"]
+  },
+    {
+    "name": "Hex Halftone",
+    "folder": "Hex Halftone Type",
+    "description": "Halftone texture generator",
+    "author": "David Whitfield",
+    "tags": ["image"]
+  },
+    {
+    "name": "Hex link film",
+    "folder": "Hex Type Studio",
+    "description": "Breaks down, Builds up",
+    "author": "David Whitfield",
+    "tags": ["image"]
+  },
+     {
+    "name": "Perspective type",
+    "folder": "gyro-type-road",
+    "description": "Perspective type",
+    "author": "David Whitfield",
+    "tags": ["image"]
+  },
+    {
+    "name": "Ripple grid generator",
+    "folder": "ripple-grid",
+    "description": "Concentric circle grid generator",
+    "author": "David Whitfield",
+    "tags": ["image"]
+  },
+  {
+    "name": "Tremor Type",
+    "folder": "tremor-type",
+    "description": "Type that reacts to fluctuations in voice",
+    "author": "David Whitfield",
+    "tags": ["image"]
   }
+  {
+    "name": "Voice generating type",
+    "folder": "tremor-type",
+    "description": "Type that reacts to fluctuations in voice",
+    "author": "David Whitfield",
+    "tags": ["image"]
+  }
+  
 ]
