@@ -40,5 +40,11 @@
     "description": "Mixing fonts",
     "author": "David Whitfield",
     "tags": ["image"]
+  }, {
+    "name": "Convergence Type",
+    "folder": "Convergence",
+    "description": "Pinch typography",
+    "author": "David Whitfield",
+    "tags": ["image"]
   }
 ]
