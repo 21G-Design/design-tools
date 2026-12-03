@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bokeh perspective generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F4F4; --panel:#FFFFFF; --ink:#474747; --muted:#7a7a7a; --line:#E1E3E4;
+  --track:#E1E3E4; --mag:#C6007E; --blue:#0092BC;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#1f1f1f;--panel:#2a2a2a;--ink:#ECECEC;--muted:#A3A3A3;--line:#3a3a3a;--track:#474747}
+}
+:root[data-theme="dark"]{--bg:#1f1f1f;--panel:#2a2a2a;--ink:#ECECEC;--muted:#A3A3A3;--line:#3a3a3a;--track:#474747}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+.app{display:flex;flex-direction:column}
+.stage-wrap{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);padding:12px 12px 10px;display:flex;flex-direction:column;align-items:center}
+.stage{position:relative;height:48vh;max-width:100%;aspect-ratio:1/1.414;border-radius:6px;overflow:hidden;background:#474747}
+.stage canvas{display:block;width:100%;height:100%}
+.bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;width:100%;justify-content:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:9px 11px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{border:0;border-radius:999px;font-family:inherit;font-weight:600;font-size:14px;padding:10px 16px;cursor:pointer}
+.btn.primary{background:var(--mag);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.controls{padding:6px 16px 28px;max-width:720px;width:100%;margin:0 auto}
+.group{padding:14px 0 6px;border-top:1px solid var(--line)}
+.group:first-child{border-top:0}
+.group h2{font-size:16px;font-weight:700;margin:0 0 2px}
+.group p.note{margin:0 0 4px;color:var(--muted);font-size:13px}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:8px 0}
+.row label{font-weight:600;font-size:14px}
+.row output{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.row input[type=range],.row textarea,.row .seg{grid-column:1/-1}
+.row.check{grid-template-columns:auto 1fr;gap:10px}
+.row.check input{width:22px;height:22px;accent-color:var(--mag);margin:0}
+textarea{width:100%;font-family:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);resize:vertical;min-height:64px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--track)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--mag);margin-top:-10px;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--mag);border:3px solid var(--panel)}
+.mix input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#C6007E,#0092BC)}
+.mix input[type=range]::-moz-range-track{background:linear-gradient(90deg,#C6007E,#0092BC)}
+.mix input[type=range]::-webkit-slider-thumb{background:#fff}
+.mix input[type=range]::-moz-range-thumb{background:#fff}
+.overlay{position:fixed;inset:0;z-index:10;background:rgba(20,20,20,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.overlay.on{display:flex}
+.overlay .seg{border-color:#555}
+.overlay .seg button{color:#bbb}
+.overlay .seg button[aria-pressed="true"]{background:#eee;color:#222}
+.imgbox{max-width:100%;max-height:62vh;display:flex;border-radius:6px;overflow:hidden;
+  background-image:conic-gradient(#3a3a3a 25%,#2c2c2c 0 50%,#3a3a3a 0 75%,#2c2c2c 0);background-size:20px 20px}
+.imgbox img{max-width:100%;max-height:62vh;display:block}
+.overlay p{color:#eee;margin:0;text-align:center;font-size:14px;max-width:46ch}
+@media (min-width:960px){
+  .app{flex-direction:row;height:100vh}
+  .stage-wrap{position:relative;flex:1;justify-content:center;padding:24px}
+  .stage{height:calc(100vh - 120px)}
+  .controls{width:370px;flex:none;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:18px 22px 28px}
+}
+.row[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <div class="stage" id="stage"><canvas id="cv" aria-label="Generated perspective bokeh"></canvas></div>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Frame shape" id="arSeg">
+        <button data-ar="1:1.414" aria-pressed="true">A4</button>
+        <button data-ar="9:16" aria-pressed="false">9:16</button>
+        <button data-ar="4:5" aria-pressed="false">4:5</button>
+        <button data-ar="16:9" aria-pressed="false">16:9</button>
+      </div>
+      <button class="btn ghost" id="save">Save</button>
+      <button class="btn primary" id="seed">New layout</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="group">
+      <h2>Perspective</h2>
+      <div class="row"><label for="horizon">Horizon height</label><output></output><input type="range" id="horizon" min="0.03" max="0.6" step="0.01" value="0.07"></div>
+      <div class="row"><label for="persp">Perspective strength</label><output></output><input type="range" id="persp" min="0" max="1" step="0.01" value="0.8"></div>
+      <div class="row"><label for="near">Foreground dots</label><output></output><input type="range" id="near" min="0" max="1" step="0.01" value="0.18"></div>
+      <div class="row"><label for="lift">Float above ground</label><output></output><input type="range" id="lift" min="0" max="1" step="0.01" value="0.55"></div>
+      <div class="row"><label for="rows">Rows in the distance</label><output></output><input type="range" id="rows" min="0" max="1" step="0.01" value="0.45"></div>
+    </div>
+    <div class="group">
+      <h2>Dots</h2>
+      <div class="row"><label for="count">Number of dots</label><output></output><input type="range" id="count" min="200" max="6000" step="50" value="2200"></div>
+      <div class="row"><label for="size">Dot size</label><output></output><input type="range" id="size" min="0.3" max="2.5" step="0.05" value="1"></div>
+      <div class="row"><label for="random">Randomness</label><output></output><input type="range" id="random" min="0" max="1" step="0.01" value="0.5"></div>
+      <div class="row"><label for="streak">Vertical streaks</label><output></output><input type="range" id="streak" min="0" max="1" step="0.01" value="0.2"></div>
+    </div>
+    <div class="group">
+      <h2>Camera</h2>
+      <div class="row"><label for="focus">Focus distance</label><output></output><input type="range" id="focus" min="0" max="1" step="0.01" value="0.85"></div>
+      <div class="row"><label for="bokeh">Bokeh blur</label><output></output><input type="range" id="bokeh" min="0" max="1.5" step="0.01" value="0.7"></div>
+      <div class="row"><label for="haze">Distance haze</label><output></output><input type="range" id="haze" min="0" max="1" step="0.01" value="0.3"></div>
+    </div>
+    <div class="group">
+      <h2>Colour and light</h2>
+      <div class="row"><label>Background</label><div class="seg" role="group" id="bgSeg">
+        <button data-bg="dark" aria-pressed="true">Detailed Grey</button>
+        <button data-bg="grad" aria-pressed="false">Deep blue gradient</button>
+      </div></div>
+      <div class="row" id="gradRows" hidden><label for="gmid">Gradient midpoint</label><output></output><input type="range" id="gmid" min="0.1" max="0.9" step="0.01" value="0.5"></div>
+      <div class="row check" id="gradFlip" hidden><input type="checkbox" id="flip"><label for="flip">Flip gradient (blue at top)</label></div>
+      <div class="row"><label>Blend</label><div class="seg" role="group" id="blendSeg">
+        <button data-blend="normal" aria-pressed="true">Solid</button>
+        <button data-blend="screen" aria-pressed="false">Glow</button>
+      </div></div>
+      <div class="row mix"><label for="mix">Magenta to blue</label><output></output><input type="range" id="mix" min="0" max="1" step="0.01" value="0.4"></div>
+      <div class="row"><label for="opacity">Opacity</label><output></output><input type="range" id="opacity" min="0.15" max="1" step="0.01" value="0.85"></div>
+      <div class="row"><label for="rim">Rim</label><output></output><input type="range" id="rim" min="0" max="1" step="0.01" value="0.5"></div>
+      <div class="row"><label for="light">Highlights</label><output></output><input type="range" id="light" min="0" max="1" step="0.01" value="0.35"></div>
+      <div class="row"><label for="vignette">Vignette</label><output></output><input type="range" id="vignette" min="0" max="1" step="0.01" value="0.25"></div>
+    </div>
+    <div class="group">
+      <h2>Layers and headline</h2>
+      <p class="note">Near dots can sit on a front layer, in front of the headline. Save exports each layer separately.</p>
+      <div class="row"><label for="split">Front layer starts at</label><output></output><input type="range" id="split" min="0" max="1" step="0.01" value="0.7"></div>
+      <div class="row"><label for="front">Share of near dots in front</label><output></output><input type="range" id="front" min="0" max="1" step="0.01" value="0.5"></div>
+      <div class="row check"><input type="checkbox" id="mark"><label for="mark">Outline front-layer dots</label></div>
+      <div class="row check"><input type="checkbox" id="showHead" checked><label for="showHead">Show headline</label></div>
+      <div class="row"><label for="headline">Headline</label><span></span><textarea id="headline" rows="2">Freedom to be
+yourself</textarea></div>
+      <div class="row"><label for="hsize">Headline size</label><output></output><input type="range" id="hsize" min="0.3" max="2" step="0.01" value="1"></div>
+      <div class="row"><label for="hy">Headline position</label><output></output><input type="range" id="hy" min="0.05" max="0.95" step="0.01" value="0.58"></div>
+      <div class="row"><label>Headline colour</label><div class="seg" role="group" id="hcSeg">
+        <button data-hc="#FFFFFF" aria-pressed="true">White</button>
+        <button data-hc="#C1C6C8" aria-pressed="false">Grey</button>
+        <button data-hc="#C6007E" aria-pressed="false">Magenta</button>
+        <button data-hc="#0092BC" aria-pressed="false">Blue</button>
+      </div></div>
+      <div class="row"><label>Alignment</label><div class="seg" role="group" id="alSeg">
+        <button data-al="left" aria-pressed="true">Left</button>
+        <button data-al="center" aria-pressed="false">Centre</button>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-label="Save image">
+  <div class="seg" role="group" id="expSeg">
+    <button data-ex="all" aria-pressed="true">Full image</button>
+    <button data-ex="back" aria-pressed="false">Background</button>
+    <button data-ex="text" aria-pressed="false">Headline</button>
+    <button data-ex="front" aria-pressed="false">Front dots</button>
+  </div>
+  <div class="imgbox"><img id="outImg" alt="Exported layer"></div>
+  <p id="expNote">Press and hold the image to save it. Layers are transparent PNGs at the same size, so they stack exactly.</p>
+  <button class="btn primary" id="closeOv">Close</button>
+</div>
+
+<script>
+(function(){
+  var BGS = {dark:[71,71,71]};
+  var BLUE=[[0,146,188],[0,111,167]], MAG=[[198,0,126],[114,21,71]];
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d'), stage=document.getElementById('stage');
+  var ids=['gmid','horizon','persp','near','lift','rows','count','size','random','streak','focus','bokeh','haze','mix','opacity','rim','light','vignette','split','front','hsize','hy'];
+  var el={}; ids.forEach(function(k){el[k]=document.getElementById(k);});
+  var state={seed:(Math.random()*1e9)|0, ar:[1,1.414], bg:'dark', blend:'normal', hc:'#FFFFFF', al:'left', ex:'all'};
+
+  function fmt(k,v){
+    if(k==='count') return String(v);
+    if(k==='size') return v.toFixed(2)+'×';
+    if(k==='mix') return Math.round((1-v)*100)+'% / '+Math.round(v*100)+'%';
+    return Math.round(v*100)+'%';
+  }
+  function params(){
+    var p={}; ids.forEach(function(k){p[k]=parseFloat(el[k].value); var o=el[k].parentNode.querySelector('output'); if(o) o.textContent=fmt(k,p[k]);});
+    p.flip=document.getElementById('flip').checked;
+    p.mark=document.getElementById('mark').checked;
+    p.showHead=document.getElementById('showHead').checked;
+    p.text=document.getElementById('headline').value;
+    return p;
+  }
+  function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function mixc(a,b,t){return[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];}
+  var NAVY=[6,8,32], SKY=[22,120,207];  // deep blue gradient #060820 > #1678CF
+  // background colour at a vertical position (0 top, 1 bottom)
+  function bgAt(p,v){
+    if(state.bg!=='grad') return BGS[state.bg];
+    if(p.flip) v=1-v;
+    v=Math.max(0,Math.min(1,v));
+    // midpoint sets where the halfway colour falls
+    var t=v<p.gmid ? 0.5*v/p.gmid : 0.5+0.5*(v-p.gmid)/(1-p.gmid);
+    return mixc(NAVY,SKY,t);
+  }
+  function rgba(c,a){return'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+Math.max(0,Math.min(1,a)).toFixed(3)+')';}
+
+  // Dots live on a ground plane in front of the camera and are projected to the screen.
+  function makeDots(p,W,H){
+    var r=rng(state.seed), dots=[];
+    var hz=p.horizon*H, camH=1;
+    var Zmin=lerp(4,0.7,p.persp), Zmax=140, ratio=Zmax/Zmin;
+    var f=(H-hz)*Zmin*0.95;
+    var Zf=Zmin*Math.pow(ratio,p.focus);
+    var k=lerp(0.28,1.1,p.near);              // >1 biases towards the camera
+    var nRows=7;
+    for(var i=0;i<p.count;i++){
+      var u=[]; for(var j=0;j<16;j++) u.push(r());
+      var t=Math.pow(u[0],k);                  // 0 = nearest, 1 = farthest (in log depth)
+      var tFar=1-t;
+      if(u[1]<p.rows && t>0.35){               // snap distant dots into rows like street lights
+        t=Math.round(t*nRows)/nRows + (u[2]-0.5)*0.012;
+      }
+      t=Math.min(1,Math.max(0,t));
+      var Z=Zmin*Math.pow(ratio,t);
+      var sx=(u[3]*1.3-0.15)*W;
+      var Y=camH*p.lift*Math.pow(u[4],1.3)*1.15;
+      if(t>0.55 && u[5]<0.05+p.random*0.08) Y=camH*(1.02+u[6]*0.6);   // a few above the horizon
+      var sy=hz+f*(camH-Y)/Z;
+      var R=0.055*p.size*(0.55+(u[7]-0.5)*1.1*p.random+0.45);
+      if(u[8]<0.06*p.random) R*=1.8;
+      var rad=f*R/Z/ (H) * H;                  // screen radius in px
+      var coc=p.bokeh*f*0.05*Math.abs(1/Z-1/Zf);
+      var disc=Math.sqrt(rad*rad+coc*coc*0.9);
+      var blur=coc/(rad+coc+1e-6);
+      disc=Math.max(disc,H*0.0006);
+      var n=1-t;                               // nearness 0..1
+      var isBlue=u[9]<p.mix, pal=isBlue?BLUE:MAG;
+      var col=mixc(pal[0],pal[1],u[10]*0.7);
+      var hl=Math.pow(u[11],3)*p.light;
+      col=mixc(col,isBlue?[225,240,255]:[255,228,244],hl*0.9);
+      var hz2=p.haze*Math.pow(t,1.4);
+      col=mixc(col,bgAt(p,sy/H),hz2*0.55);
+      var a=p.opacity*lerp(1,Math.pow(rad/disc,2),0.5)*(1-hz2*0.5)*(1-p.random*0.4*u[12]);
+      a=Math.max(a,0.12*p.opacity);
+      var front=(n>=p.split)&&(u[13]<p.front);
+      var streak=(u[14]<p.streak*0.22 && t>0.15 && t<0.85)? (1.5+u[15]*4) : 0;
+      dots.push({x:sx,y:sy,Z:Z,r:disc,blur:blur,col:col,a:a,front:front,streak:streak});
+    }
+    dots.sort(function(a,b){return b.Z-a.Z;});
+    return dots;
+  }
+
+  function drawDot(c,x,y,R,col,a,blur,rim){
+    if(R<0.35||x<-R||y<-R||x>c.canvas.width+R||y>c.canvas.height+R) return;
+    var soft=0.04+blur*0.5, inner=1-soft;
+    var rc=mixc(col,[col[0]*0.7,col[1]*0.7,col[2]*0.7],rim);
+    var g=c.createRadialGradient(x,y,0,x,y,R);
+    g.addColorStop(0,rgba(col,a*0.88));
+    g.addColorStop(Math.max(0,inner*0.72),rgba(col,a*0.9));
+    g.addColorStop(Math.max(0,inner-0.02),rgba(rc,a*(0.95+rim*0.1)));
+    g.addColorStop(1,rgba(rc,0));
+    c.fillStyle=g; c.beginPath(); c.arc(x,y,R,0,Math.PI*2); c.fill();
+  }
+
+  function drawDots(c,dots,p,which){
+    c.globalCompositeOperation=state.blend==='screen'?'screen':'source-over';
+    for(var i=0;i<dots.length;i++){
+      var o=dots[i];
+      if(which==='back'&&o.front) continue;
+      if(which==='front'&&!o.front) continue;
+      if(o.streak){
+        var steps=6;
+        for(var s=steps;s>=1;s--) drawDot(c,o.x,o.y+o.r*o.streak*s/steps,o.r,o.col,o.a*0.32,Math.min(1,o.blur+0.3),p.rim*0.4);
+      }
+      drawDot(c,o.x,o.y,o.r,o.col,o.a,o.blur,p.rim);
+    }
+    c.globalCompositeOperation='source-over';
+  }
+
+  function drawBack(c,W,H,p,dots){
+    if(state.bg==='grad'){
+      var lg=c.createLinearGradient(0,0,0,H), a=p.flip?SKY:NAVY, b=p.flip?NAVY:SKY;
+      lg.addColorStop(0,rgba(a,1)); lg.addColorStop(p.flip?1-p.gmid:p.gmid,rgba(mixc(NAVY,SKY,0.5),1)); lg.addColorStop(1,rgba(b,1));
+      c.fillStyle=lg;
+    } else c.fillStyle=rgba(BGS[state.bg],1);
+    c.fillRect(0,0,W,H);
+    drawDots(c,dots,p,'back');
+    if(p.vignette>0){
+      var vg=c.createRadialGradient(W/2,H*0.45,Math.min(W,H)*0.3,W/2,H*0.45,Math.hypot(W,H)*0.62);
+      var dk=state.bg==='grad'?NAVY:[22,22,22];
+      vg.addColorStop(0,rgba(dk,0)); vg.addColorStop(1,rgba(dk,p.vignette*0.8));
+      c.fillStyle=vg; c.fillRect(0,0,W,H);
+    }
+  }
+  function drawText(c,W,H,p){
+    if(!p.text.trim()) return;
+    var lines=p.text.split('\n'), fs=H*0.07*p.hsize*(W/H<0.8?1:0.8), lh=fs*1.08;
+    c.font='800 '+fs+'px "Open Sans", system-ui, sans-serif';
+    c.fillStyle=state.hc; c.textBaseline='alphabetic';
+    c.textAlign=state.al==='center'?'center':'left';
+    var x=state.al==='center'?W/2:W*0.08;
+    var y0=p.hy*H-(lines.length-1)*lh/2+fs*0.35;
+    lines.forEach(function(l,i){c.fillText(l,x,y0+i*lh);});
+  }
+  function drawMarks(c,dots){
+    c.strokeStyle='rgba(255,255,255,.9)'; c.lineWidth=Math.max(1.5,c.canvas.height*0.002); c.setLineDash([6,5]);
+    dots.forEach(function(o){ if(o.front){c.beginPath();c.arc(o.x,o.y,o.r,0,Math.PI*2);c.stroke();} });
+    c.setLineDash([]);
+  }
+
+  function render(c,W,H,p,which,preview){
+    var dots=makeDots(p,W,H);
+    c.clearRect(0,0,W,H);
+    if(which==='all'||which==='back') drawBack(c,W,H,p,dots);
+    if((which==='all'&&p.showHead)||which==='text') drawText(c,W,H,p);
+    if(which==='all'||which==='front') drawDots(c,dots,p,'front');
+    if(preview&&p.mark) drawMarks(c,dots);
+  }
+
+  var pending=false;
+  function draw(){
+    if(pending) return; pending=true;
+    requestAnimationFrame(function(){
+      pending=false;
+      var dpr=Math.min(window.devicePixelRatio||1,2), w=stage.clientWidth, h=stage.clientHeight;
+      cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+      render(ctx,cv.width,cv.height,params(),'all',true);
+    });
+  }
+
+  function seg(id,key,cb){
+    var g=document.getElementById(id);
+    g.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click',function(){
+        g.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed','false');});
+        b.setAttribute('aria-pressed','true'); cb(b.dataset[key]);
+      });
+    });
+  }
+  seg('arSeg','ar',function(v){var s=v.split(':'); state.ar=[+s[0],+s[1]]; sizeStage(); draw();});
+  seg('bgSeg','bg',function(v){state.bg=v; var g=v!=='grad'; document.getElementById('gradRows').hidden=g; document.getElementById('gradFlip').hidden=g; draw();});
+  seg('blendSeg','blend',function(v){state.blend=v; draw();});
+  seg('hcSeg','hc',function(v){state.hc=v; draw();});
+  seg('alSeg','al',function(v){state.al=v; draw();});
+  seg('expSeg','ex',function(v){state.ex=v; exportImg();});
+
+  function sizeStage(){
+    var a=state.ar[0], b=state.ar[1];
+    stage.style.aspectRatio=a+'/'+b;
+    if(a>b){ stage.style.height='auto'; stage.style.width='100%'; }
+    else { stage.style.width='auto'; stage.style.height=''; }
+  }
+
+  ids.forEach(function(k){el[k].addEventListener('input',draw);});
+  ['flip','mark','showHead','headline'].forEach(function(id){document.getElementById(id).addEventListener('input',draw);});
+  document.getElementById('seed').addEventListener('click',function(){state.seed=(Math.random()*1e9)|0; draw();});
+
+  function exportImg(){
+    var a=state.ar[0], b=state.ar[1], long=3840, W,H;
+    if(a>=b){W=long;H=Math.round(long*b/a);} else {H=long;W=Math.round(long*a/b);}
+    var oc=document.createElement('canvas'); oc.width=W; oc.height=H;
+    render(oc.getContext('2d'),W,H,params(),state.ex,false);
+    document.getElementById('outImg').src=oc.toDataURL('image/png');
+  }
+  document.getElementById('save').addEventListener('click',function(){exportImg(); document.getElementById('overlay').classList.add('on');});
+  document.getElementById('closeOv').addEventListener('click',function(){document.getElementById('overlay').classList.remove('on');});
+
+  window.addEventListener('resize',draw);
+  if(window.ResizeObserver) new ResizeObserver(draw).observe(stage);
+  params(); draw();
+  if(document.fonts&&document.fonts.load) document.fonts.load('800 40px "Open Sans"').then(draw,function(){});
+})();
+</script>
+</body>
+</html>
