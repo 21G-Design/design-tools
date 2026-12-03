@@ -1,0 +1,1333 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Hex Halftone Type</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Figtree:wght@300..900&family=DM+Sans:opsz,wght@9..40,300..900&family=Archivo:wght@300..900&family=Damion&family=Pacifico&display=swap">
+<style>
+/* Layout: quiet grey control column on the left, the artwork on a neutral stage on the right; stacks on phones */
+:root {
+  --bg: #f3f3f2;
+  --panel: #ffffff;
+  --fg: #1c1c1b;
+  --muted: #7a7a76;
+  --faint: #a9a9a4;
+  --line: #e4e4e1;
+  --hover: #f5f5f4;
+  --sel: #1c1c1b;
+  --sel-ink: #ffffff;
+  --stage: #e9e9e7;
+  --font-ui: "Geist", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161616; --panel: #1e1e1d; --fg: #ececea; --muted: #9a9a95; --faint: #6c6c68;
+    --line: #2e2e2c; --hover: #262625; --sel: #ececea; --sel-ink: #161616; --stage: #121212;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161616; --panel: #1e1e1d; --fg: #ececea; --muted: #9a9a95; --faint: #6c6c68;
+  --line: #2e2e2c; --hover: #262625; --sel: #ececea; --sel-ink: #161616; --stage: #121212;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-ui); font-size: 13px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.app {
+  max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 16px; align-items: start;
+}
+@media (max-width: 820px) { .app { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 821px) {
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  .app { height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .app > aside { height: 100%; min-height: 0; overflow-y: auto; padding-right: 4px; overscroll-behavior: contain; scrollbar-width: thin; }
+  .stage { height: 100%; min-height: 0; overflow: hidden; }
+  .canvas-wrap { flex: 1; min-height: 0; align-items: center; }
+  canvas#out, #pngImg { max-height: 100%; width: auto !important; object-fit: contain; }
+}
+
+h1 { font-size: 14px; font-weight: 600; margin: 2px 0 2px; letter-spacing: -0.01em; }
+.lede { color: var(--muted); margin: 0 0 14px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+details.sec + details.sec { border-top: 1px solid var(--line); }
+details.sec > summary {
+  list-style: none; cursor: pointer; padding: 11px 14px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted);
+}
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after { content: "+"; font-family: var(--font-mono); font-size: 13px; color: var(--faint); }
+details.sec[open] > summary::after { content: "–"; }
+details.sec > summary:hover { color: var(--fg); }
+.body { padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+.ctrl { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; align-items: center; }
+.ctrl label { color: var(--fg); }
+.ctrl output { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ctrl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--sel); margin: 2px 0 0; }
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.seg { display: inline-flex; background: var(--bg); border-radius: 6px; padding: 2px; gap: 2px; }
+.seg.full { display: flex; }
+.seg.full button { flex: 1; }
+.seg button {
+  font: inherit; font-size: 12px; padding: 4px 9px; background: transparent; color: var(--muted);
+  border: 0; border-radius: 4px; cursor: pointer;
+}
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .06); }
+.seg button:disabled { opacity: .4; cursor: default; }
+
+select, textarea, input[type=number] {
+  font: inherit; color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%;
+}
+textarea#typeText { resize: vertical; min-height: 64px; font-size: 14px; line-height: 1.35; }
+.pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; }
+
+.swatch { display: flex; align-items: center; gap: 8px; color: var(--fg); }
+.swatch input[type=color] {
+  width: 26px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; cursor: pointer;
+}
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input { accent-color: var(--sel); width: 14px; height: 14px; margin: 0; }
+
+.drop {
+  border: 1px dashed var(--faint); border-radius: 6px; padding: 14px; text-align: center;
+  cursor: pointer; color: var(--muted);
+}
+.drop strong { color: var(--fg); display: block; font-weight: 500; }
+.drop:hover, .drop.over, .drop:focus-visible { border-color: var(--fg); outline: none; }
+.drop input { display: none; }
+.compare { display: flex; gap: 10px; align-items: center; }
+.compare img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); }
+
+button.btn {
+  font: inherit; font-weight: 500; padding: 7px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+}
+button.btn:hover { background: var(--hover); }
+button.btn.primary { background: var(--sel); border-color: var(--sel); color: var(--sel-ink); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.chips button {
+  font: inherit; font-size: 12px; display: flex; align-items: center; gap: 7px; text-align: left;
+  padding: 5px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer;
+}
+.chips button:hover { background: var(--hover); color: var(--fg); }
+.chips button[aria-pressed="true"] { border-color: var(--line); background: var(--panel); color: var(--fg); }
+.sw { width: 14px; height: 14px; border-radius: 3px; flex: none; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+.sw-logo { background: conic-gradient(#EE819D 0 25%, #7435E6 0 50%, #98F0E7 0 75%, #F4B761 0); }
+.sw-img { background: linear-gradient(135deg, #222 0 30%, #c86 30% 60%, #9cd 60%); }
+
+.hint { color: var(--muted); font-size: 12px; margin: 0; }
+.toast { font-size: 12px; color: var(--fg); min-height: 1em; }
+textarea#svgOut { height: 80px; font-family: var(--font-mono); font-size: 11px; }
+
+.stage {
+  background: var(--stage); border-radius: 8px; padding: 14px; min-width: 0;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.stats { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.canvas-wrap { display: flex; justify-content: center; }
+canvas#out { max-width: 100%; height: auto; display: block; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 6px 20px rgb(0 0 0 / .06); }
+
+/* legibility readout */
+.legib {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center;
+}
+.zone { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; }
+.zone .mark { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--fg); }
+.zone[data-z="solid"] .mark { background: var(--fg); }
+.zone[data-z="beaded"] .mark { background: radial-gradient(circle, var(--fg) 0 2px, transparent 2.5px); }
+.zone[data-z="dead"] .mark, .zone[data-z="soft"] .mark { border-style: dashed; border-color: var(--muted); }
+.zone[data-z="dead"], .zone[data-z="soft"] { color: var(--muted); }
+.legib .why { color: var(--muted); min-width: 0; }
+.legib .meas { font-family: var(--font-mono); font-size: 11px; color: var(--fg); font-variant-numeric: tabular-nums; display: block; }
+.legib .side { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.legib .side label { color: var(--muted); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+.legib input[type=number] { width: 72px; padding: 4px 6px; font-family: var(--font-mono); font-size: 12px; }
+.fixes { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.fixes:empty { display: none; }
+.fixes button { font-size: 12px; padding: 4px 9px; }
+@media (max-width: 640px) { .legib { grid-template-columns: minmax(0, 1fr); } .legib .side { justify-content: flex-start; } }
+
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgb(0 0 0 / .12); border: 2px dashed var(--fg);
+}
+.drop-overlay span { font-weight: 600; font-size: 16px; background: var(--panel); color: var(--fg); padding: 12px 18px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="drop-overlay" id="dropOverlay" hidden><span>Drop the image to hexify it</span></div>
+<div class="app">
+  <aside>
+    <h1>Hex Halftone Type</h1>
+    <p class="lede">Upload an image and it is redrawn as a hexagon grid. For type, lettering or signatures, the check above the artwork tells you when it will read crisp and when it will go soft.</p>
+
+    <div class="panel">
+      <details class="sec" open>
+        <summary>Source</summary>
+        <div class="body">
+          <div class="seg full" id="source">
+            <button type="button" data-v="image" aria-pressed="true">Upload image</button>
+            <button type="button" data-v="type" aria-pressed="false">Set type</button>
+          </div>
+
+          <div id="typeFields" class="body" style="padding:0" hidden>
+            <textarea id="typeText" aria-label="Text" spellcheck="false">Metabolic
+Momentum</textarea>
+            <div class="pair">
+              <select id="font" aria-label="Typeface">
+                <option value="Figtree" data-w="1">Figtree</option>
+                <option value="DM Sans" data-w="1">DM Sans</option>
+                <option value="Archivo" data-w="1">Archivo</option>
+                <option value="Damion" data-w="0" data-script="1">Damion (script)</option>
+                <option value="Pacifico" data-w="0" data-script="1">Pacifico (script)</option>
+              </select>
+              <select id="weight" aria-label="Weight">
+                <option value="300">Light</option>
+                <option value="400">Regular</option>
+                <option value="500">Medium</option>
+                <option value="600">Semibold</option>
+                <option value="700">Bold</option>
+                <option value="800" selected>Extrabold</option>
+                <option value="900">Black</option>
+              </select>
+            </div>
+            <div class="row">
+              <span>Style</span>
+              <div class="seg" id="typeStyle">
+                <button type="button" data-v="fill" aria-pressed="true">Filled</button>
+                <button type="button" data-v="outline" aria-pressed="false">Outline</button>
+              </div>
+            </div>
+            <div class="row">
+              <span>Align</span>
+              <div class="seg" id="align">
+                <button type="button" data-v="left" aria-pressed="false">Left</button>
+                <button type="button" data-v="center" aria-pressed="true">Centre</button>
+                <button type="button" data-v="right" aria-pressed="false">Right</button>
+              </div>
+            </div>
+            <div class="ctrl" id="outlineCtrl" hidden><label for="outlineW">Outline weight</label><output id="outlineWV"></output>
+              <input type="range" id="outlineW" min="1" max="15" value="5"></div>
+            <div class="ctrl"><label for="thicken">Thicken strokes</label><output id="thickenV"></output>
+              <input type="range" id="thicken" min="0" max="10" value="0"></div>
+            <div class="ctrl"><label for="leading">Line spacing</label><output id="leadingV"></output>
+              <input type="range" id="leading" min="70" max="160" value="100"></div>
+          </div>
+
+          <div id="imageFields" class="body" style="padding:0">
+            <label class="drop" id="drop" tabindex="0">
+              <input type="file" id="file" accept="image/*">
+              <strong>Choose an image</strong>
+              or drop / paste one here
+            </label>
+            <div class="compare">
+              <img id="thumb" alt="Source image">
+              <span class="hint" id="srcName">Starting image: the logo</span>
+            </div>
+            <label class="check"><input type="checkbox" id="lineArt"> This image is type or line art</label>
+            <div id="lineArtCtrls" class="body" style="padding:0" hidden>
+              <div class="ctrl"><label for="inkThr">Ink threshold</label><output id="inkThrV"></output>
+                <input type="range" id="inkThr" min="10" max="90" value="55"></div>
+              <div class="ctrl"><label for="growLines">Thicken lines</label><output id="growLinesV"></output>
+                <input type="range" id="growLines" min="0" max="24" value="0"></div>
+              <p class="hint">Turns the image into pure ink and paper, so paper grain doesn't become stray cells, and switches on the legibility check. Thicken brings hairlines up to a width the grid can hold.</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="sec" open>
+        <summary>Grid</summary>
+        <div class="body">
+          <div class="ctrl"><label for="cols">Hexagons across</label><output id="colsV"></output>
+            <input type="range" id="cols" min="12" max="400" value="48"></div>
+          <div class="ctrl"><label for="maxS">Largest hexagon</label><output id="maxSV"></output>
+            <input type="range" id="maxS" min="50" max="100" value="88"></div>
+          <div class="ctrl"><label for="minS">Background dots</label><output id="minSV"></output>
+            <input type="range" id="minS" min="0" max="60" value="0"></div>
+          <div class="row">
+            <span>Shape</span>
+            <div class="seg" id="shape">
+              <button type="button" data-v="plain" aria-pressed="true">Hexagon</button>
+              <button type="button" data-v="logo" aria-pressed="false">Logo</button>
+            </div>
+          </div>
+          <div class="row">
+            <span>Orientation</span>
+            <div class="seg" id="orient">
+              <button type="button" data-v="flat" aria-pressed="true">Flat top</button>
+              <button type="button" data-v="pointy" aria-pressed="false">Pointy top</button>
+            </div>
+          </div>
+          <p class="hint">Keep background dots at 0 or very small. When they get close to the edge cells in size, letter and ground blur together.</p>
+        </div>
+      </details>
+
+      <details class="sec" open>
+        <summary>Edges</summary>
+        <div class="body">
+          <div class="seg full" id="edgePreset">
+            <button type="button" data-v="soft" aria-pressed="false">Soft</button>
+            <button type="button" data-v="crisp" aria-pressed="true">Crisp</button>
+            <button type="button" data-v="beaded" aria-pressed="false">Beaded</button>
+          </div>
+          <div class="ctrl"><label for="snap">Snap edge cells</label><output id="snapV"></output>
+            <input type="range" id="snap" min="0" max="100" value="100"></div>
+          <div class="ctrl"><label for="cutoff">Drop in-between cells</label><output id="cutoffV"></output>
+            <input type="range" id="cutoff" min="0" max="90" value="45"></div>
+          <p class="hint">Crisp: edge cells are either full size or gone, which removes the halo. Beaded: cells taper along the stroke, like the signature names. Soft: the original halftone.</p>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Depth</summary>
+        <div class="body">
+          <div class="seg full" id="depthMode">
+            <button type="button" data-v="off" aria-pressed="true">Off</button>
+            <button type="button" data-v="linear" aria-pressed="false">Linear</button>
+            <button type="button" data-v="radial" aria-pressed="false">Radial</button>
+          </div>
+          <div id="depthCtrls" class="body" style="padding:0" hidden>
+            <div class="ctrl"><label for="dScale">Cell scale</label><output id="dScaleV"></output>
+              <input type="range" id="dScale" min="50" max="600" value="250"></div>
+            <div class="ctrl"><label for="dSize">Largest cell</label><output id="dSizeV"></output>
+              <input type="range" id="dSize" min="20" max="100" value="85"></div>
+            <div class="ctrl" id="dAngleCtrl"><label for="dAngle">Direction</label><output id="dAngleV"></output>
+              <input type="range" id="dAngle" min="0" max="345" step="15" value="180"></div>
+            <div class="ctrl"><label for="dFall">Falloff</label><output id="dFallV"></output>
+              <input type="range" id="dFall" min="50" max="400" value="160"></div>
+            <label class="check"><input type="checkbox" id="dClear" checked> Keep clear of the type</label>
+            <label class="swatch"><input type="color" id="dColor" value="#98F0E7"> Depth colour</label>
+          </div>
+          <p class="hint">A separate layer behind the artwork at its own cell scale. Cells shrink and fade in one direction, so the field reads as turning away from you. The type stays crisp on top.</p>
+        </div>
+      </details>
+
+      <details class="sec" open>
+        <summary>Colour</summary>
+        <div class="body">
+          <div class="chips" id="colorMode">
+            <button type="button" data-v="blue" aria-pressed="true"><span class="sw" style="--c:#1F31D3"></span>Blue</button>
+            <button type="button" data-v="purple" aria-pressed="false"><span class="sw" style="--c:#7435E6"></span>Purple</button>
+            <button type="button" data-v="pink" aria-pressed="false"><span class="sw" style="--c:#EE819D"></span>Pink</button>
+            <button type="button" data-v="orange" aria-pressed="false"><span class="sw" style="--c:#F4B761"></span>Orange</button>
+            <button type="button" data-v="mint" aria-pressed="false"><span class="sw" style="--c:#98F0E7"></span>Mint</button>
+            <button type="button" data-v="logo" aria-pressed="false"><span class="sw sw-logo"></span>All four</button>
+            <button type="button" data-v="custom" aria-pressed="false"><span class="sw" id="customSw" style="--c:#212121"></span>Custom</button>
+            <button type="button" data-v="image" aria-pressed="false"><span class="sw sw-img"></span>From image</button>
+          </div>
+          <div class="row" style="justify-content:flex-start;gap:16px">
+            <label class="swatch"><input type="color" id="fg" value="#212121"> Custom</label>
+            <label class="swatch"><input type="color" id="bgc" value="#fffff7"> Background</label>
+          </div>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Tone</summary>
+        <div class="body">
+          <div class="ctrl"><label for="contrast">Contrast</label><output id="contrastV"></output>
+            <input type="range" id="contrast" min="50" max="300" value="140"></div>
+          <div class="ctrl"><label for="gamma">Midtones</label><output id="gammaV"></output>
+            <input type="range" id="gamma" min="30" max="300" value="100"></div>
+          <label class="check"><input type="checkbox" id="autoLevels" checked> Auto levels</label>
+          <label class="check"><input type="checkbox" id="invert"> Invert (light areas get big hexagons)</label>
+          <div class="ctrl"><label for="tint">Tint with size</label><output id="tintV"></output>
+            <input type="range" id="tint" min="0" max="100" value="0"></div>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Fade</summary>
+        <div class="body">
+          <div class="ctrl"><label for="fade">Edge fade</label><output id="fadeV"></output>
+            <input type="range" id="fade" min="0" max="100" value="0"></div>
+          <div class="row">
+            <span>Shape</span>
+            <div class="seg" id="fadeShape">
+              <button type="button" data-v="oval" aria-pressed="true">Oval</button>
+              <button type="button" data-v="rect" aria-pressed="false">Rectangle</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="sec" open>
+        <summary>Export</summary>
+        <div class="body">
+          <div class="row" id="dlRow" hidden style="justify-content:flex-start">
+            <button class="btn primary" type="button" id="dlSvg">Download SVG</button>
+            <button class="btn" type="button" id="dlPng">Download PNG</button>
+          </div>
+          <div class="row" style="justify-content:flex-start">
+            <button class="btn" type="button" id="copySvg">Copy SVG</button>
+            <button class="btn" type="button" id="showPng">Show PNG</button>
+          </div>
+          <span class="toast" id="toast" role="status"></span>
+          <textarea id="svgOut" hidden readonly aria-label="SVG code"></textarea>
+          <p class="hint">The SVG defines the cell once and reuses it, so it stays small and opens in Figma, Illustrator or Inkscape.</p>
+          <p class="hint" id="saveHint">For a full-size PNG, press Show PNG, then right-click or long-press the image to save it.</p>
+        </div>
+      </details>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="legib" id="legib">
+      <span class="zone" id="zone" data-z="none"><span class="mark"></span><span id="zoneName">Checking…</span></span>
+      <span class="why"><span id="zoneWhy"></span><span class="meas" id="zoneMeas"></span></span>
+      <span class="side"><label for="finalW">Shown at <input type="number" id="finalW" value="1920" min="100" max="20000" step="10"> px wide</label></span>
+      <div class="fixes" id="fixes"></div>
+    </div>
+    <div class="canvas-wrap"><canvas id="out" width="1200" height="900" aria-label="Hexagon halftone result"></canvas></div>
+    <img id="pngImg" alt="Rendered hex halftone as PNG" hidden style="max-width:100%">
+    <span class="stats" id="stats"></span>
+  </main>
+</div>
+
+<script>
+// ===================================================================
+// Rendering engine. Runs in a Web Worker with an OffscreenCanvas when
+// possible, otherwise on the main thread.
+// ===================================================================
+function hexEngine(port) {
+  const SQ3 = Math.sqrt(3);
+  const MAX_CELLS = 350000;
+  const MAX_SIDE = 6000;
+  const BATCH = 200;
+  const SHAPES = {"logo":[{"c":"#F4B761","p":[-1.0,0.0,-0.6283,0.6438,0.2622,0.0651,-0.3873,-0.866,-0.5,-0.866],"r":[0.09,0.03,0.15,0.03,0.09],"d":"M-97.40 -4.50A9.00 9.00 0 0 0 -97.40 4.50L-64.41 61.65A3.00 3.00 0 0 0 -60.18 62.66L13.22 14.96A15.00 15.00 0 0 0 17.35 -6.20L-37.83 -85.32A3.00 3.00 0 0 0 -40.29 -86.60L-44.80 -86.60A9.00 9.00 0 0 0 -52.60 -82.10Z"},{"c":"#EE819D","p":[0.5,-0.866,-0.2648,-0.866,0.2904,-0.07,0.8646,-0.2346],"r":[0.09,0,0.11,0],"d":"M52.60 -82.10A9.00 9.00 0 0 0 44.80 -86.60L-26.48 -86.60L24.54 -13.45A11.00 11.00 0 0 0 36.59 -9.17L86.46 -23.46Z"},{"c":"#7435E6","p":[1.0,0.0,0.9059,-0.163,0.1997,0.0394,0.5562,0.7687],"r":[0.09,0.01,0.15,0.01],"d":"M97.40 4.50A9.00 9.00 0 0 0 97.40 -4.50L90.98 -15.63A1.00 1.00 0 0 0 89.84 -16.09L37.17 -0.99A15.00 15.00 0 0 0 27.83 20.01L54.80 75.18A1.00 1.00 0 0 0 56.56 75.24Z"},{"c":"#98F0E7","p":[-0.5,0.866,0.5,0.866,0.5237,0.825,0.2228,0.2096,-0.5784,0.7303],"r":[0.09,0.06,0.01,0.07,0.0],"d":"M-52.60 82.10A9.00 9.00 0 0 0 -44.80 86.60L46.54 86.60A6.00 6.00 0 0 0 51.73 83.60L52.10 82.96A1.00 1.00 0 0 0 52.13 82.02L25.76 28.06A7.00 7.00 0 0 0 15.65 25.27L-57.84 73.03Z"}],"plain":[{"c":"#1F31D3","p":[1.0,0.0,0.5,0.866,-0.5,0.866,-1.0,0.0,-0.5,-0.866,0.5,-0.866],"r":[0,0,0,0,0,0],"d":"M100 0L50 86.6L-50 86.6L-100 0L-50 -86.6L50 -86.6Z"}]};
+  const LOGO_COLS = SHAPES.logo.map(s => s.c);
+  const shapeCache = {};
+  function getShape(name, orient) {
+    const key = name + orient;
+    if (shapeCache[key]) return shapeCache[key];
+    const a = orient === 'flat' ? 0 : Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a);
+    const pieces = SHAPES[name].map(s => {
+      const p = new Float32Array(s.p.length);
+      for (let i = 0; i < s.p.length; i += 2) {
+        p[i] = s.p[i] * ca - s.p[i + 1] * sa; p[i + 1] = s.p[i] * sa + s.p[i + 1] * ca;
+      }
+      return { c: s.c, p, r: s.r, d: s.d, n: s.p.length / 2 };
+    });
+    return (shapeCache[key] = pieces);
+  }
+  let src = null, srcId = 0;
+  let grid = null, gridKey = '';
+  let sizes = new Float32Array(0), sizesKey = '', total = 0;
+  let view = null, vctx = null, sampler = null, sctx = null;
+  let DX = null, DY = null, DS = null, PA = null, AB = null, anyAlpha = false;
+  // depth layer
+  let depth = { n: 0 }, depthKey = '';
+
+  const make = (w, h) => {
+    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+  };
+  const post = (m, t) => port.postMessage(m, t || []);
+
+  function buildGrid(reqCols, orient) {
+    const aspect = src.height / src.width;
+    const capCols = Math.max(12, Math.floor(Math.sqrt(MAX_CELLS / (1.16 * Math.max(aspect, 0.02)))));
+    const cols = Math.min(reqCols, capCols);
+    let W = Math.min(MAX_SIDE, Math.max(1400, Math.round(cols * 7)));
+    if (W * aspect > MAX_SIDE) W = Math.max(600, Math.floor(MAX_SIDE / aspect));
+    const H = Math.max(1, Math.round(W * aspect));
+    let R, dx, dy;
+    if (orient === 'flat') { R = W / (1.5 * cols + 0.5); dx = 1.5 * R; dy = SQ3 * R; }
+    else { R = W / (SQ3 * (cols + 0.5)); dx = SQ3 * R; dy = 1.5 * R; }
+
+    const sw = Math.max(8, Math.round(Math.min(W * Math.min(1, 4 / R), src.width)));
+    const k = sw / W, sh = Math.max(8, Math.round(H * k));
+    if (!sampler) { sampler = make(sw, sh); sctx = sampler.getContext('2d', { willReadFrequently: true }); }
+    else { sampler.width = sw; sampler.height = sh; }
+    sctx.clearRect(0, 0, sw, sh);
+    sctx.drawImage(src, 0, 0, sw, sh);
+    const data = sctx.getImageData(0, 0, sw, sh).data;
+
+    const offs = [[0, 0]];
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; offs.push([Math.cos(a) * .5, Math.sin(a) * .5]); }
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; offs.push([Math.cos(a) * .8, Math.sin(a) * .8]); }
+
+    const nRows = Math.ceil(H / dy) + 1, nCols = orient === 'flat' ? cols : cols + 1;
+    const max = nRows * nCols;
+    const cx = new Float32Array(max), cy = new Float32Array(max), lum = new Float32Array(max);
+    const rgb = new Uint8Array(max * 3);
+    let n = 0;
+    for (let c = 0; c < nCols; c++) {
+      for (let r = 0; r < nRows; r++) {
+        let x, y;
+        if (orient === 'flat') { x = R + c * dx; y = r * dy + (c & 1 ? dy / 2 : 0); }
+        else { x = c * dx + (r & 1 ? dx / 2 : 0) + dx / 2; y = r * dy; }
+        if (x - R > W || y - R > H || y + R < 0) continue;
+        let lr = 0, lg = 0, lb = 0, m = 0;
+        for (let j = 0; j < 13; j++) {
+          const px = ((x + offs[j][0] * R) * k) | 0, py = ((y + offs[j][1] * R) * k) | 0;
+          if (px < 0 || py < 0 || px >= sw || py >= sh) continue;
+          const i = (py * sw + px) * 4, a = data[i + 3] / 255, w = 255 * (1 - a);
+          lr += data[i] * a + w; lg += data[i + 1] * a + w; lb += data[i + 2] * a + w; m++;
+        }
+        if (!m) continue;
+        lr /= m; lg /= m; lb /= m;
+        cx[n] = x; cy[n] = y;
+        lum[n] = (0.2126 * lr + 0.7152 * lg + 0.0722 * lb) / 255;
+        rgb[n * 3] = lr; rgb[n * 3 + 1] = lg; rgb[n * 3 + 2] = lb;
+        n++;
+      }
+    }
+    const sorted = lum.slice(0, n).sort();
+    let lo = sorted[Math.floor(n * .02)] || 0, hi = sorted[Math.floor(n * .98)] || 1;
+    if (hi - lo < 0.05) { lo = 0; hi = 1; }
+    const qkey = new Uint32Array(n), order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) {
+      qkey[i] = (rgb[i * 3] >> 3) << 10 | (rgb[i * 3 + 1] >> 3) << 5 | (rgb[i * 3 + 2] >> 3);
+      order[i] = i;
+    }
+    order.sort((a, b) => qkey[a] - qkey[b]);
+    const pal = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      let h = Math.imul(Math.round(cx[i] / R * 4) | 0, 73856093) ^ Math.imul(Math.round(cy[i] / R * 4) | 0, 19349663);
+      h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+      pal[i] = (h >>> 0) & 3;
+    }
+    // keep a copy of the sampled pixels so the depth layer can stay clear of the artwork
+    const sdata = new Uint8ClampedArray(data);
+    return { W, H, R, cols, n, cx, cy, lum, rgb, qkey, order, pal, lo, hi, orient, sdata, sw, sh, k };
+  }
+
+  function prepare(p) {
+    const gk = `${srcId}|${p.cols}|${p.orient}`;
+    if (gk !== gridKey) { grid = buildGrid(p.cols, p.orient); gridKey = gk; sizesKey = ''; depthKey = ''; }
+    const sk = `${gk}|${p.maxS}|${p.minS}|${p.contrast}|${p.gamma}|${p.invert}|${p.auto}|${p.fade}|${p.fadeShape}|${p.snap}|${p.cutoff}`;
+    if (sk === sizesKey) return;
+    sizesKey = sk;
+    const maxS = p.maxS, minS = Math.min(p.minS, maxS);
+    const lo = p.auto ? grid.lo : 0, span = p.auto ? grid.hi - grid.lo : 1;
+    if (sizes.length < grid.n) sizes = new Float32Array(grid.n);
+    const fadeStart = 1 - p.fade, hw = grid.W / 2, hh = grid.H / 2;
+    for (let i = 0; i < grid.n; i++) {
+      let t = (grid.lum[i] - lo) / span;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      t = (t - 0.5) * p.contrast + 0.5;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      if (p.gamma !== 1) t = Math.pow(t, p.gamma);
+      // d: how much "ink" this cell carries, 0..1
+      let d = p.invert ? t : 1 - t;
+      // snap: push edge cells to full or nothing
+      if (p.snap > 0) { const sn = d >= 0.5 ? 1 : 0; d += (sn - d) * p.snap; }
+      // drop in-between cells: anything too small falls back to the background dot
+      if (p.cutoff > 0 && d < p.cutoff) d = 0;
+      let s = minS + (maxS - minS) * d;
+      if (p.fade > 0) {
+        const nx = Math.abs(grid.cx[i] - hw) / hw, ny = Math.abs(grid.cy[i] - hh) / hh;
+        const dd = p.fadeShape === 'rect' ? Math.max(nx, ny) : Math.hypot(nx, ny);
+        if (dd >= 1) s = 0;
+        else if (dd > fadeStart) { const u = (dd - fadeStart) / (1 - fadeStart); s *= 1 - u * u * (3 - 2 * u); }
+      }
+      sizes[i] = s;
+    }
+  }
+
+  // Depth: a separate field of cells at its own scale, shrinking along a direction
+  function buildDepth(p) {
+    const key = `${gridKey}|${p.depth}|${p.dScale}|${p.dSize}|${p.dAngle}|${p.dFall}|${p.dClear}|${p.invert}|${p.orient}`;
+    if (key === depthKey) return;
+    depthKey = key;
+    if (p.depth === 'off') { depth = { n: 0 }; return; }
+    const { W, H, R, sdata, sw, sh, k } = grid;
+    const Rd = R * p.dScale;
+    let dx, dy;
+    if (p.orient === 'flat') { dx = 1.5 * Rd; dy = SQ3 * Rd; } else { dx = SQ3 * Rd; dy = 1.5 * Rd; }
+    const nC = Math.ceil(W / dx) + 2, nR = Math.ceil(H / dy) + 2;
+    const xs = [], ys = [], ss = [], bs = [];
+    const ang = p.dAngle * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
+    const ext = Math.abs(ca) * W / 2 + Math.abs(sa) * H / 2;
+    const hd = Math.hypot(W / 2, H / 2);
+    const isInk = (x, y) => {
+      const px = (x * k) | 0, py = (y * k) | 0;
+      if (px < 0 || py < 0 || px >= sw || py >= sh) return false;
+      const i = (py * sw + px) * 4;
+      const l = (0.2126 * sdata[i] + 0.7152 * sdata[i + 1] + 0.0722 * sdata[i + 2]) / 255;
+      const a = sdata[i + 3] / 255, lum = l * a + (1 - a);
+      return p.invert ? lum > 0.5 : lum < 0.5;
+    };
+    for (let c = 0; c < nC; c++) for (let r = 0; r < nR; r++) {
+      let x, y;
+      if (p.orient === 'flat') { x = c * dx; y = r * dy + (c & 1 ? dy / 2 : 0); }
+      else { x = c * dx + (r & 1 ? dx / 2 : 0); y = r * dy; }
+      let u;
+      if (p.depth === 'linear') u = (((x - W / 2) * ca + (y - H / 2) * sa) / ext + 1) / 2;
+      else u = 1 - Math.hypot(x - W / 2, y - H / 2) / hd;
+      u = u < 0 ? 0 : u > 1 ? 1 : u;
+      const s = p.dSize * Math.pow(u, p.dFall);
+      if (s < 0.04) continue;
+      if (p.dClear) {
+        const reach = Rd * s + R * 0.9;
+        let hit = isInk(x, y);
+        for (let j = 0; j < 8 && !hit; j++) { const a = j * Math.PI / 4; hit = isInk(x + Math.cos(a) * reach, y + Math.sin(a) * reach); }
+        if (hit) continue;
+      }
+      xs.push(x); ys.push(y); ss.push(Rd * s);
+      bs.push(Math.max(1, Math.round((0.3 + 0.7 * Math.pow(u, p.dFall * 0.5)) * 8)));
+    }
+    depth = { n: xs.length, x: xs, y: ys, s: ss, b: bs };
+  }
+
+  function pose(p) {
+    const n = grid.n;
+    if (p.tint <= 0) {
+      DX = grid.cx; DY = grid.cy; DS = sizes; anyAlpha = false;
+      total = 0; for (let i = 0; i < n; i++) if (sizes[i] > 0.005) total++;
+      return;
+    }
+    if (!DX || DX === grid.cx || DX.length < n) {
+      DX = new Float32Array(n); DY = new Float32Array(n); DS = new Float32Array(n);
+      PA = new Float32Array(n); AB = new Uint8Array(n);
+    }
+    const ref = Math.max(0.01, p.maxS);
+    anyAlpha = true; total = 0;
+    for (let i = 0; i < n; i++) {
+      const s = sizes[i];
+      DX[i] = grid.cx[i]; DY[i] = grid.cy[i]; DS[i] = s;
+      if (s <= 0.005) { AB[i] = 0; continue; }
+      const u = Math.min(1, s / ref), al = 1 - p.tint * (1 - u);
+      PA[i] = al; AB[i] = Math.round(al * 31);
+      if (AB[i] > 0) total++;
+    }
+  }
+
+  function drawTo(g, scale, p) {
+    const { R, n, order, qkey, pal } = grid;
+    const cx = DX, cy = DY;
+    let curB = 31;
+    const pieces = getShape(p.shape, grid.orient);
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.globalAlpha = 1;
+    g.fillStyle = p.bg; g.fillRect(0, 0, grid.W, grid.H);
+    const minR = 0.3 / scale;
+    const roundAt = 6 / scale;
+
+    function trace(pc, x, y, k) {
+      const P = pc.p, m = pc.n;
+      if (k < roundAt) {
+        g.moveTo(x + P[0] * k, y + P[1] * k);
+        for (let j = 1; j < m; j++) g.lineTo(x + P[2 * j] * k, y + P[2 * j + 1] * k);
+      } else {
+        g.moveTo(x + (P[2 * m - 2] + P[0]) / 2 * k, y + (P[2 * m - 1] + P[1]) / 2 * k);
+        for (let j = 0; j < m; j++) {
+          const q = (j + 1) % m, r = pc.r[j] * k;
+          if (r > 0) g.arcTo(x + P[2 * j] * k, y + P[2 * j + 1] * k, x + P[2 * q] * k, y + P[2 * q + 1] * k, r);
+          else g.lineTo(x + P[2 * j] * k, y + P[2 * j + 1] * k);
+        }
+      }
+      g.closePath();
+    }
+
+    // depth layer first, behind everything
+    if (depth.n) {
+      g.fillStyle = p.dColor;
+      for (let b = 1; b <= 8; b++) {
+        g.globalAlpha = b / 8; g.beginPath();
+        let batch = 0;
+        for (let i = 0; i < depth.n; i++) {
+          if (depth.b[i] !== b || depth.s[i] < minR) continue;
+          for (let q = 0; q < pieces.length; q++) trace(pieces[q], depth.x[i], depth.y[i], depth.s[i]);
+          if (++batch === BATCH) { g.fill(); g.beginPath(); batch = 0; }
+        }
+        if (batch) g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+
+    const visible = i => DS[i] > 0.005 && R * DS[i] > minR && (!anyAlpha || AB[i] === curB);
+    const cell = (i, only) => {
+      const k = R * DS[i];
+      if (only) trace(only, cx[i], cy[i], k);
+      else for (let q = 0; q < pieces.length; q++) trace(pieces[q], cx[i], cy[i], k);
+    };
+    function pass(fill, test, only) {
+      g.fillStyle = fill; g.beginPath();
+      let batch = 0;
+      for (let i = 0; i < n; i++) {
+        if (!visible(i) || (test && !test(i))) continue;
+        cell(i, only);
+        if (++batch === BATCH) { g.fill(); g.beginPath(); batch = 0; }
+      }
+      if (batch) g.fill();
+    }
+
+    for (let b = anyAlpha ? 1 : 31; b <= 31; b++) {
+      curB = b; g.globalAlpha = b / 31;
+      if (p.colorMode === 'solid') pass(p.fg);
+      else if (p.colorMode === 'logo') {
+        if (pieces.length > 1) pieces.forEach(pc => pass(pc.c, null, pc));
+        else LOGO_COLS.forEach((c, q) => pass(c, i => pal[i] === q));
+      } else {
+        let cur = -1, batch = 0;
+        g.beginPath();
+        for (let o = 0; o < n; o++) {
+          const i = order[o];
+          if (!visible(i)) continue;
+          if (qkey[i] !== cur || batch === BATCH) {
+            if (cur !== -1) { g.fill(); g.beginPath(); }
+            batch = 0;
+            cur = qkey[i];
+            g.fillStyle = `rgb(${(cur >> 10 & 31) * 8 + 4},${(cur >> 5 & 31) * 8 + 4},${(cur & 31) * 8 + 4})`;
+          }
+          cell(i); batch++;
+        }
+        if (cur !== -1) g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  function buildSvg(p) {
+    const { W, H, R, n, rgb, pal } = grid;
+    const cx = DX, cy = DY;
+    const pieces = SHAPES[p.shape];
+    const multi = p.colorMode === 'logo' && pieces.length > 1;
+    const rot = grid.orient === 'flat' ? '' : ' transform="rotate(30)"';
+    const defsPaths = pieces.map(pc => `<path d="${pc.d}"${multi ? ` fill="${pc.c}"` : ''}/>`).join('');
+    const plainPaths = pieces.map(pc => `<path d="${pc.d}"/>`).join('');
+    const parts = [`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,
+      `<defs><clipPath id="frame"><rect width="${W}" height="${H}"/></clipPath><g id="cell"${rot}>${defsPaths}</g><g id="dcell"${rot}>${plainPaths}</g></defs>`,
+      `<rect width="${W}" height="${H}" fill="${p.bg}"/>`];
+    if (depth.n) {
+      parts.push(`<g clip-path="url(#frame)" fill="${p.dColor}">`);
+      for (let i = 0; i < depth.n; i++) {
+        parts.push(`<use xlink:href="#dcell" transform="translate(${depth.x[i].toFixed(1)} ${depth.y[i].toFixed(1)}) scale(${(depth.s[i] / 100).toFixed(4)})" opacity="${(depth.b[i] / 8).toFixed(2)}"/>`);
+      }
+      parts.push('</g>');
+    }
+    parts.push(`<g clip-path="url(#frame)"${p.colorMode === 'solid' ? ` fill="${p.fg}"` : ''}>`);
+    for (let i = 0; i < n; i++) {
+      if (DS[i] <= 0.005 || (anyAlpha && AB[i] === 0)) continue;
+      const k = (R * DS[i] / 100).toFixed(4);
+      let fill = '';
+      if (p.colorMode === 'image') fill = ` fill="rgb(${rgb[i * 3]},${rgb[i * 3 + 1]},${rgb[i * 3 + 2]})"`;
+      else if (p.colorMode === 'logo' && !multi) fill = ` fill="${LOGO_COLS[pal[i]]}"`;
+      if (anyAlpha && PA[i] < 0.999) fill += ` opacity="${PA[i].toFixed(2)}"`;
+      parts.push(`<use xlink:href="#cell" transform="translate(${cx[i].toFixed(1)} ${cy[i].toFixed(1)}) scale(${k})"${fill}/>`);
+    }
+    parts.push('</g>', '</svg>');
+    return new Blob([parts.join('\n')], { type: 'image/svg+xml' });
+  }
+
+  port.onmessage = async (e) => {
+    const m = e.data;
+    try {
+      if (m.type === 'init') {
+        view = m.canvas; vctx = view.getContext('2d', { alpha: false });
+        post({ type: 'ready' });
+      } else if (m.type === 'image') {
+        src = m.bitmap; srcId++; gridKey = '';
+      } else if (m.type === 'render') {
+        if (!src) { post({ type: 'rendered', empty: true }); return; }
+        const p = m.params;
+        prepare(p); buildDepth(p); pose(p);
+        const s = Math.min(1, m.maxW / grid.W, m.maxH / grid.H);
+        const pw = Math.max(1, Math.round(grid.W * s)), ph = Math.max(1, Math.round(grid.H * s));
+        if (view.width !== pw || view.height !== ph) { view.width = pw; view.height = ph; }
+        drawTo(vctx, pw / grid.W, p);
+        post({ type: 'rendered', total, depthN: depth.n, W: grid.W, H: grid.H, R: grid.R, cols: grid.cols, reqCols: p.cols, pw, ph });
+      } else if (m.type === 'export') {
+        prepare(m.params); buildDepth(m.params); pose(m.params);
+        let blob;
+        if (m.kind === 'svg') blob = buildSvg(m.params);
+        else {
+          const c = make(grid.W, grid.H);
+          drawTo(c.getContext('2d', { alpha: false }), 1, m.params);
+          blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/png' })
+            : await new Promise(r => c.toBlob(r, 'image/png'));
+        }
+        post({ type: 'exported', id: m.id, blob });
+      }
+    } catch (err) {
+      post({ type: 'error', id: m.id, during: m.type, message: String(err && err.message || err) });
+    }
+  };
+}
+
+// ===================================================================
+// Page
+// ===================================================================
+(() => {
+  const $ = id => document.getElementById(id);
+  let out = $('out');
+  const state = {
+    source: 'image', orient: 'flat', colorMode: 'blue', shape: 'plain', fadeShape: 'oval',
+    typeStyle: 'fill', align: 'center', depth: 'off', edgePreset: 'crisp'
+  };
+  const SWATCH = { orange: '#F4B761', pink: '#EE819D', purple: '#7435E6', mint: '#98F0E7', blue: '#1F31D3' };
+  let send = null, mode = 'none', srcCanvas = null, hasImage = false;
+  let origImage = null, origName = 'Starting image: the logo';
+  let strokes = null;           // measured stroke widths of the current source, in source pixels
+  let lastRender = null;
+  let busy = false, dirty = false, reqSeq = 0, readyTimer = 0;
+  const pending = new Map();
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+
+  function params() {
+    return {
+      cols: +$('cols').value, orient: state.orient,
+      maxS: $('maxS').value / 100, minS: $('minS').value / 100,
+      contrast: $('contrast').value / 100, gamma: $('gamma').value / 100,
+      invert: $('invert').checked, auto: $('autoLevels').checked,
+      fade: $('fade').value / 100, fadeShape: state.fadeShape,
+      snap: $('snap').value / 100, cutoff: $('cutoff').value / 100,
+      shape: state.shape,
+      tint: $('tint').value / 100,
+      depth: state.depth, dScale: $('dScale').value / 100, dSize: $('dSize').value / 100,
+      dAngle: +$('dAngle').value, dFall: $('dFall').value / 100, dClear: $('dClear').checked, dColor: $('dColor').value,
+      colorMode: state.colorMode === 'logo' || state.colorMode === 'image' ? state.colorMode : 'solid',
+      fg: SWATCH[state.colorMode] || $('fg').value, bg: $('bgc').value
+    };
+  }
+
+  const DIRS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
+  function updateLabels() {
+    $('colsV').textContent = $('cols').value;
+    const maxS = +$('maxS').value;
+    $('maxSV').textContent = maxS + '%';
+    $('minSV').textContent = +$('minS').value ? Math.min(+$('minS').value, maxS) + '%' : 'None';
+    $('contrastV').textContent = ($('contrast').value / 100).toFixed(2) + '×';
+    $('gammaV').textContent = ($('gamma').value / 100).toFixed(2);
+    $('fadeV').textContent = +$('fade').value ? $('fade').value + '%' : 'Off';
+    $('tintV').textContent = +$('tint').value ? $('tint').value + '%' : 'Off';
+    $('snapV').textContent = $('snap').value + '%';
+    $('cutoffV').textContent = +$('cutoff').value ? $('cutoff').value + '%' : 'Off';
+    $('outlineWV').textContent = $('outlineW').value + '% of size';
+    $('thickenV').textContent = +$('thicken').value ? '+' + $('thicken').value + '%' : 'Off';
+    $('leadingV').textContent = ($('leading').value / 100).toFixed(2);
+    $('inkThrV').textContent = $('inkThr').value + '%';
+    $('growLinesV').textContent = +$('growLines').value ? $('growLines').value + ' px' : 'Off';
+    $('dScaleV').textContent = ($('dScale').value / 100).toFixed(1) + '× type cells';
+    $('dSizeV').textContent = $('dSize').value + '%';
+    const a = +$('dAngle').value;
+    $('dAngleV').textContent = a % 45 ? a + '°' : 'Big on the ' + DIRS[a / 45];
+    $('dFallV').textContent = ($('dFall').value / 100).toFixed(1);
+  }
+
+  // ---------- engine messages ----------
+  function onMsg(m) {
+    if (m.type === 'ready') { clearTimeout(readyTimer); return; }
+    if (m.type === 'rendered') {
+      busy = false;
+      if (!m.empty) {
+        out.style.width = (m.pw / dpr()) + 'px';
+        const capped = m.cols < m.reqCols ? ` · limited to ${m.cols} across for this shape` : '';
+        const dep = m.depthN ? ` · ${m.depthN.toLocaleString()} depth cells` : '';
+        $('stats').textContent = `${m.total.toLocaleString()} hexagons${dep} · ${m.W}×${m.H}px export${capped}`;
+        lastRender = m;
+        assess();
+      }
+      pump(); return;
+    }
+    if (m.type === 'exported') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.res(m.blob); } return; }
+    if (m.type === 'error') {
+      if (m.id && pending.has(m.id)) { pending.get(m.id).rej(new Error(m.message)); pending.delete(m.id); }
+      else { busy = false; toast('Couldn’t draw that: ' + m.message); pump(); }
+    }
+  }
+
+  function startWorker() {
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' ||
+        !('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return false;
+    try {
+      const url = URL.createObjectURL(new Blob(['(' + hexEngine.toString() + ')(self);'], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      const off = out.transferControlToOffscreen();
+      w.onmessage = e => onMsg(e.data);
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); w.terminate(); startMainThread(); };
+      send = (m, t) => w.postMessage(m, t || []);
+      mode = 'worker';
+      send({ type: 'init', canvas: off }, [off]);
+      readyTimer = setTimeout(() => { w.terminate(); startMainThread(); }, 4000);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function startMainThread() {
+    if (mode === 'main') return;
+    clearTimeout(readyTimer);
+    const fresh = document.createElement('canvas');
+    fresh.id = 'out'; fresh.setAttribute('aria-label', 'Hexagon halftone result');
+    out.replaceWith(fresh); out = fresh;
+    const enginePort = { onmessage: null, postMessage: (m) => setTimeout(() => onMsg(m), 0) };
+    hexEngine(enginePort);
+    send = (m) => setTimeout(() => enginePort.onmessage({ data: m }), 0);
+    mode = 'main';
+    for (const p of pending.values()) p.rej(new Error('restarted'));
+    pending.clear();
+    busy = false;
+    send({ type: 'init', canvas: out });
+    if (srcCanvas) sendImage().then(requestRender);
+  }
+
+  async function sendImage() {
+    if (mode === 'worker') {
+      const bmp = await createImageBitmap(srcCanvas);
+      send({ type: 'image', bitmap: bmp }, [bmp]);
+    } else {
+      send({ type: 'image', bitmap: srcCanvas });
+    }
+    hasImage = true;
+  }
+
+  function requestRender() { updateLabels(); dirty = true; pump(); }
+  function pump() {
+    if (busy || !dirty || !hasImage || !send) return;
+    dirty = false; busy = true;
+    hidePng();
+    const wrap = out.parentElement;
+    send({
+      type: 'render', params: params(),
+      maxW: Math.max(300, wrap.clientWidth || 800) * dpr(),
+      maxH: Math.max(300, (matchMedia('(min-width: 821px)').matches ? wrap.clientHeight : window.innerHeight * 0.7) || 800) * dpr()
+    });
+  }
+
+  function exportBlob(kind) {
+    return new Promise((res, rej) => {
+      const id = ++reqSeq;
+      pending.set(id, { res, rej });
+      send({ type: 'export', id, kind, params: params() });
+    });
+  }
+
+  // ---------- stroke measurement ----------
+  // Distance transform of the ink, then read stroke widths off the ridge (the centre line of each stroke).
+  function measureStrokes(canvas) {
+    const f = Math.min(1, 700 / Math.max(canvas.width, canvas.height));
+    const w = Math.max(4, Math.round(canvas.width * f)), h = Math.max(4, Math.round(canvas.height * f));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.drawImage(canvas, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data;
+    const inv = $('invert').checked;
+    const D = new Float32Array(w * h);
+    let ink = 0;
+    for (let i = 0; i < w * h; i++) {
+      const l = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+      const on = inv ? l > 0.5 : l < 0.5;
+      D[i] = on ? 1e9 : 0; if (on) ink++;
+    }
+    if (ink < 20 || ink > w * h * 0.9) return null;
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : D[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (!D[i]) continue;
+      D[i] = Math.min(D[i], at(x - 1, y) + 3, at(x, y - 1) + 3, at(x - 1, y - 1) + 4, at(x + 1, y - 1) + 4);
+    }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x; if (!D[i]) continue;
+      D[i] = Math.min(D[i], at(x + 1, y) + 3, at(x, y + 1) + 3, at(x + 1, y + 1) + 4, at(x - 1, y + 1) + 4);
+    }
+    const widths = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x, d = D[i];
+      if (d < 3) continue;
+      if (d >= D[i - 1] && d >= D[i + 1] && d >= D[i - w] && d >= D[i + w] &&
+          (d > D[i - 1] || d > D[i + 1] || d > D[i - w] || d > D[i + w] || (d >= D[i - w - 1] && d >= D[i + w + 1])))
+        widths.push(2 * d / 3);
+    }
+    if (widths.length < 10) return null;
+    widths.sort((a, b) => a - b);
+    const q = t => widths[Math.min(widths.length - 1, Math.floor(widths.length * t))] / f;
+    return { thin: q(0.15), typ: q(0.5) };
+  }
+
+  // ---------- legibility check ----------
+  function assess() {
+    const m = lastRender;
+    const zone = $('zone'), name = $('zoneName'), why = $('zoneWhy'), meas = $('zoneMeas'), fixes = $('fixes');
+    fixes.textContent = '';
+    if (!m || !strokes || !srcCanvas) {
+      zone.dataset.z = 'none';
+      name.textContent = 'No check';
+      why.textContent = state.source === 'image'
+        ? 'If this image is type, lettering or a signature, tick “This image is type or line art” to check it.'
+        : 'Type some text to check it.';
+      meas.textContent = '';
+      return;
+    }
+    const finalW = Math.max(100, +$('finalW').value || 1920);
+    const scale = m.W / srcCanvas.width;
+    const pitch = 1.6 * m.R;
+    const thin = strokes.thin * scale / pitch, typ = strokes.typ * scale / pitch;
+    const cellPx = 2 * m.R * (+$('maxS').value / 100) * finalW / m.W;
+    const cols = +$('cols').value;
+    meas.textContent = `${thin.toFixed(1)} cells across the thinnest strokes · ${typ.toFixed(1)} typical · each hexagon ${cellPx.toFixed(1)}px`;
+    const colsFor = target => Math.round(cols * target / Math.max(0.1, thin));
+    const pxAt = c => cellPx * cols / c;
+    const fix = (label, c) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = label;
+      b.addEventListener('click', () => { $('cols').value = c; requestRender(); });
+      fixes.append(b);
+    };
+    let z;
+    if (cellPx < 6) {
+      z = 'soft';
+      name.textContent = 'Too small to read';
+      why.textContent = `At ${finalW}px wide each hexagon is under 6px, so the gaps blur into the colour and the type looks out of focus.`;
+      const c = Math.floor(cols * cellPx / 8);
+      if (c >= 12 && thin * c / cols >= 2.5) fix(`Use ${c} across (8px hexagons)`, c);
+    } else if (thin >= 7) {
+      z = 'solid';
+      name.textContent = 'Solid';
+      why.textContent = 'Enough cells across every stroke for a full core. The letters read as shapes and the grid as texture.';
+    } else if (thin >= 2.5 && cellPx >= 12) {
+      z = 'beaded';
+      name.textContent = 'Beaded';
+      why.textContent = 'Few cells per stroke, but each is big enough to read as placed. Works when the background is flat and edges taper (try the Beaded edge).';
+    } else {
+      z = 'dead';
+      name.textContent = 'Dead zone';
+      why.textContent = 'Too few cells to look solid, too small to look deliberate. This is where type goes soft.';
+      const cs = colsFor(8);
+      if (cs <= 400 && pxAt(cs) >= 6) fix(`Go solid: ${cs} across`, cs);
+      else why.textContent += ' Solid needs more than the grid allows here: use a heavier weight or Thicken strokes.';
+      const cb = colsFor(3);
+      if (cb >= 12 && cb < cols && pxAt(cb) >= 12) fix(`Go beaded: ${cb} across`, cb);
+    }
+    zone.dataset.z = z;
+  }
+
+  // ---------- sources ----------
+  const LOGO_PATHS = ["M-97.40 -4.50A9.00 9.00 0 0 0 -97.40 4.50L-64.41 61.65A3.00 3.00 0 0 0 -60.18 62.66L13.22 14.96A15.00 15.00 0 0 0 17.35 -6.20L-37.83 -85.32A3.00 3.00 0 0 0 -40.29 -86.60L-44.80 -86.60A9.00 9.00 0 0 0 -52.60 -82.10Z", "M52.60 -82.10A9.00 9.00 0 0 0 44.80 -86.60L-26.48 -86.60L24.54 -13.45A11.00 11.00 0 0 0 36.59 -9.17L86.46 -23.46Z", "M97.40 4.50A9.00 9.00 0 0 0 97.40 -4.50L90.98 -15.63A1.00 1.00 0 0 0 89.84 -16.09L37.17 -0.99A15.00 15.00 0 0 0 27.83 20.01L54.80 75.18A1.00 1.00 0 0 0 56.56 75.24Z", "M-52.60 82.10A9.00 9.00 0 0 0 -44.80 86.60L46.54 86.60A6.00 6.00 0 0 0 51.73 83.60L52.10 82.96A1.00 1.00 0 0 0 52.13 82.02L25.76 28.06A7.00 7.00 0 0 0 15.65 25.27L-57.84 73.03Z"];
+  function makeSample() {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 1000;
+    const g = c.getContext('2d');
+    g.fillStyle = '#FFFFF7'; g.fillRect(0, 0, c.width, c.height);
+    g.translate(600, 500); g.scale(4.4, 4.4);
+    const SHADE = ['#7a5326', '#9e4a62', '#2a1260', '#3f8f86'];
+    LOGO_PATHS.forEach((d, i) => { g.fillStyle = SHADE[i]; g.fill(new Path2D(d)); });
+    return c;
+  }
+
+  // hand a finished canvas to the engine
+  function commitSource(c, measure) {
+    srcCanvas = c;
+    strokes = measure ? measureStrokes(c) : null;
+    sendImage().then(requestRender).catch(err => toast('Couldn’t prepare that image: ' + err.message));
+  }
+
+  // --- type ---
+  let fontsOk = false, typeTimer = 0, typeSeq = 0;
+  async function renderType() {
+    const seq = ++typeSeq;
+    const opt = $('font').selectedOptions[0];
+    const family = opt.value, script = !!opt.dataset.script;
+    const weight = opt.dataset.w === '1' ? $('weight').value : '400';
+    const lines = ($('typeText').value || ' ').split('\n');
+    const outline = state.typeStyle === 'outline';
+    const thick = +$('thicken').value / 100, ow = +$('outlineW').value / 100;
+    const lead = +$('leading').value / 100;
+    const spec = s => `${weight} ${s}px "${family}", sans-serif`;
+    try { await document.fonts.load(spec(400).replace(', sans-serif', ''), lines.join(' ')); } catch (e) {}
+    if (seq !== typeSeq) return;
+    fontsOk = document.fonts.check(spec(400).replace(', sans-serif', ''));
+
+    const measureAt = size => {
+      const g = document.createElement('canvas').getContext('2d');
+      g.font = spec(size);
+      const lw = lines.map(l => g.measureText(l).width);
+      const extra = (outline ? ow : 0) + thick * 2;
+      const padX = size * ((script ? 0.45 : 0.2) + extra), padY = size * ((script ? 0.35 : 0.2) + extra);
+      const lh = size * lead;
+      return { lw, w: Math.ceil(Math.max(...lw, 1) + padX * 2), h: Math.ceil(lh * lines.length + padY * 2 + size * 0.15), padX, padY, lh };
+    };
+    let size = 400, mm = measureAt(size);
+    const f = Math.min(1, 2400 / Math.max(mm.w, mm.h));
+    if (f < 1) { size = Math.floor(size * f); mm = measureAt(size); }
+
+    const c = document.createElement('canvas'); c.width = mm.w; c.height = mm.h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.font = spec(size); g.textBaseline = 'middle';
+    g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.lineCap = 'round';
+    const inner = c.width - mm.padX * 2;
+    lines.forEach((line, i) => {
+      const x = mm.padX + (state.align === 'left' ? 0 : state.align === 'right' ? inner - mm.lw[i] : (inner - mm.lw[i]) / 2);
+      const y = mm.padY + mm.lh * (i + 0.5) + size * 0.05;
+      if (outline) {
+        g.lineWidth = size * (ow + thick * 2);
+        g.strokeText(line, x, y);
+      } else {
+        g.fillText(line, x, y);
+        if (thick > 0) { g.lineWidth = size * thick * 2; g.strokeText(line, x, y); }
+      }
+    });
+    $('thumb').src = thumbOf(c);
+    commitSource(c, true);
+  }
+  function queueType() { clearTimeout(typeTimer); typeTimer = setTimeout(renderType, 120); updateLabels(); }
+  document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => {
+    if (state.source === 'type' && !fontsOk) queueType();
+  });
+
+  // --- image ---
+  function thumbOf(c) {
+    const t = document.createElement('canvas'), tf = 96 / Math.max(c.width, c.height);
+    t.width = Math.max(1, Math.round(c.width * tf)); t.height = Math.max(1, Math.round(c.height * tf));
+    t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    return t.toDataURL('image/png');
+  }
+  function dilate(mask, w, h, r) {
+    if (r <= 0) return mask;
+    const tmp = new Uint8Array(w * h), outM = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      let cnt = 0; const row = y * w;
+      for (let x = -r; x < w; x++) {
+        const a = x + r; if (a < w && mask[row + a]) cnt++;
+        const b = x - r - 1; if (b >= 0 && mask[row + b]) cnt--;
+        if (x >= 0) tmp[row + x] = cnt > 0 ? 1 : 0;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let cnt = 0;
+      for (let y = -r; y < h; y++) {
+        const a = y + r; if (a < h && tmp[a * w + x]) cnt++;
+        const b = y - r - 1; if (b >= 0 && tmp[b * w + x]) cnt--;
+        if (y >= 0) outM[y * w + x] = cnt > 0 ? 1 : 0;
+      }
+    }
+    return outM;
+  }
+  function processImage() {
+    const img = origImage || makeSample();
+    const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+    const f = Math.min(1, 2400 / Math.max(w0, h0));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w0 * f)); c.height = Math.max(1, Math.round(h0 * f));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const line = $('lineArt').checked;
+    if (line) {
+      const id = g.getImageData(0, 0, c.width, c.height), d = id.data, n = c.width * c.height;
+      const thr = +$('inkThr').value / 100;
+      let mask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) mask[i] = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255 < thr ? 1 : 0;
+      mask = dilate(mask, c.width, c.height, Math.round(+$('growLines').value * Math.max(c.width, c.height) / 2400));
+      for (let i = 0; i < n; i++) { const v = mask[i] ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+      g.putImageData(id, 0, 0);
+    }
+    $('thumb').src = thumbOf(c);
+    $('srcName').textContent = origName;
+    commitSource(c, line);
+  }
+  let imgTimer = 0;
+  function queueImage() { clearTimeout(imgTimer); imgTimer = setTimeout(processImage, 120); updateLabels(); }
+
+  function loadFile(file) {
+    if (!file) { toast('No file came through. Try the Choose an image button.'); return; }
+    const looksImage = file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg|avif|heic|heif|tiff?)$/i.test(file.name || '');
+    if (!looksImage) { toast(`${file.name || 'That file'} isn’t an image. Use a JPG, PNG or WebP.`); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      origImage = img; origName = file.name || 'Pasted image';
+      if (state.source !== 'image') setSource('image'); else processImage();
+      toast('Image loaded.');
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      toast(/\.(heic|heif)$/i.test(file.name || '')
+        ? 'This browser can’t read HEIC photos. Export it as JPG first.'
+        : 'That file couldn’t be read as an image. Try a JPG, PNG or WebP.');
+    };
+    img.src = url;
+  }
+  function fileFrom(dt) {
+    if (!dt) return null;
+    if (dt.files && dt.files.length) return dt.files[0];
+    for (const it of dt.items || []) if (it.kind === 'file') { const f = it.getAsFile(); if (f) return f; }
+    return null;
+  }
+
+  // ---------- presets ----------
+  const PRESETS = { soft: { snap: 0, cutoff: 0 }, crisp: { snap: 100, cutoff: 45 }, beaded: { snap: 30, cutoff: 20 } };
+  function setPreset(v) {
+    state.edgePreset = v;
+    $('edgePreset').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+    if (PRESETS[v]) { $('snap').value = PRESETS[v].snap; $('cutoff').value = PRESETS[v].cutoff; }
+  }
+  function clearPresetIfEdited() {
+    const P = PRESETS[state.edgePreset];
+    if (P && (+$('snap').value !== P.snap || +$('cutoff').value !== P.cutoff)) {
+      state.edgePreset = ''; $('edgePreset').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    }
+  }
+
+  let typeVisited = false;
+  function setSource(v) {
+    state.source = v;
+    $('source').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+    $('typeFields').hidden = v !== 'type';
+    $('imageFields').hidden = v !== 'image';
+    if (v === 'type') {
+      setPreset('crisp');
+      if (!typeVisited && +$('cols').value < 200) $('cols').value = 300;
+      typeVisited = true;
+      renderType();
+    }
+    else { if (!$('lineArt').checked) setPreset('soft'); processImage(); }
+  }
+
+  // ---------- export ----------
+  let downloads = null;
+  const baseName = () => {
+    let n = state.source === 'type' ? ($('typeText').value.split('\n')[0] || 'type') : origName.replace(/^Starting image: the logo$/, 'logo');
+    n = n.replace(/\.[^.]+$/, '');
+    return (n || 'image').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) + '-hex';
+  };
+  const mb = b => (b.size / 1048576).toFixed(1) + ' MB';
+  async function save(filename, data) {
+    try { await downloads.save({ filename, data }); toast(`Saved ${filename}.`); }
+    catch (e) {
+      if (e && e.code === 'declined') return;
+      if (e && e.code === 'rate_limited') { toast('A save prompt is already open.'); return; }
+      toast('Saving isn’t available here. Use Copy SVG or Show PNG instead.');
+    }
+  }
+  async function withBusy(btn, label, fn) {
+    if (btn.disabled) return;
+    const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+    try { await fn(); } catch (e) { if (e.message !== 'restarted') toast('Export failed: ' + e.message); }
+    finally { btn.disabled = false; btn.textContent = old; }
+  }
+  $('dlSvg').addEventListener('click', () => withBusy($('dlSvg'), 'Preparing…', async () => {
+    const b = await exportBlob('svg'); await save(baseName() + '.svg', b);
+  }));
+  $('dlPng').addEventListener('click', () => withBusy($('dlPng'), 'Preparing…', async () => {
+    const b = await exportBlob('png'); await save(baseName() + '.png', b);
+  }));
+  (async () => {
+    try { downloads = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { downloads = null; }
+    if (downloads) { $('dlRow').hidden = false; $('saveHint').hidden = true; }
+  })();
+  $('copySvg').addEventListener('click', () => withBusy($('copySvg'), 'Preparing…', async () => {
+    const b = await exportBlob('svg');
+    const text = await b.text();
+    try { await navigator.clipboard.writeText(text); toast(`SVG copied (${mb(b)}).`); }
+    catch (e) {
+      if (b.size > 3 * 1048576) { toast(`The SVG is ${mb(b)}, too big to copy here. Use Download SVG, or fewer hexagons.`); return; }
+      const ta = $('svgOut'); ta.value = text; ta.hidden = false; ta.focus(); ta.select();
+      toast('Clipboard blocked here. The SVG is selected below; press Ctrl/Cmd+C.');
+    }
+  }));
+  let pngUrl = null;
+  function hidePng() {
+    const img = $('pngImg');
+    if (!img.hidden) { img.hidden = true; out.hidden = false; $('showPng').textContent = 'Show PNG'; }
+    if (pngUrl) { URL.revokeObjectURL(pngUrl); pngUrl = null; }
+    $('svgOut').hidden = true;
+  }
+  $('showPng').addEventListener('click', () => {
+    if (!$('pngImg').hidden) { hidePng(); return; }
+    withBusy($('showPng'), 'Preparing…', async () => {
+      const b = await exportBlob('png');
+      pngUrl = URL.createObjectURL(b);
+      const img = $('pngImg'); img.src = pngUrl; img.style.width = out.style.width;
+      img.hidden = false; out.hidden = true;
+      $('showPng').textContent = 'Back to preview';
+      toast('Full-size PNG. Right-click or long-press it to save.');
+    });
+  });
+  let tt;
+  function toast(msg) { $('toast').textContent = msg; clearTimeout(tt); tt = setTimeout(() => $('toast').textContent = '', 5000); }
+
+  // ---------- wiring ----------
+  ['cols', 'maxS', 'minS', 'contrast', 'gamma', 'fade', 'autoLevels', 'fg', 'bgc', 'tint',
+   'dScale', 'dSize', 'dAngle', 'dFall', 'dClear', 'dColor']
+    .forEach(id => $(id).addEventListener('input', requestRender));
+  ['snap', 'cutoff'].forEach(id => $(id).addEventListener('input', () => { clearPresetIfEdited(); requestRender(); }));
+  $('invert').addEventListener('input', () => { if (srcCanvas && strokes !== undefined) strokes = (state.source === 'type' || $('lineArt').checked) ? measureStrokes(srcCanvas) : null; requestRender(); });
+  $('finalW').addEventListener('input', assess);
+  ['typeText', 'font', 'weight', 'thicken', 'leading', 'outlineW'].forEach(id => $(id).addEventListener('input', queueType));
+  $('font').addEventListener('change', () => { $('weight').disabled = $('font').selectedOptions[0].dataset.w !== '1'; queueType(); });
+  ['inkThr', 'growLines'].forEach(id => $(id).addEventListener('input', queueImage));
+  $('lineArt').addEventListener('change', () => {
+    $('lineArtCtrls').hidden = !$('lineArt').checked;
+    setPreset($('lineArt').checked ? 'crisp' : 'soft');
+    processImage();
+  });
+
+  function segment(id, key, after) {
+    $(id).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state[key] = b.dataset.v;
+      $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      after ? after(b.dataset.v) : requestRender();
+    });
+  }
+  segment('orient', 'orient'); segment('colorMode', 'colorMode'); segment('shape', 'shape'); segment('fadeShape', 'fadeShape');
+  segment('typeStyle', 'typeStyle', v => { $('outlineCtrl').hidden = v !== 'outline'; queueType(); });
+  segment('align', 'align', queueType);
+  segment('depthMode', 'depth', v => {
+    $('depthCtrls').hidden = v === 'off'; $('dAngleCtrl').hidden = v !== 'linear'; requestRender();
+  });
+  $('edgePreset').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setPreset(b.dataset.v); requestRender(); });
+  $('source').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === state.source) return; setSource(b.dataset.v); });
+
+  $('fg').addEventListener('input', () => {
+    $('customSw').style.setProperty('--c', $('fg').value);
+    if (state.colorMode !== 'custom') $('colorMode').querySelector('[data-v=custom]').click();
+  });
+
+  const drop = $('drop');
+  $('file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+  const overlay = $('dropOverlay');
+  let depthCount = 0;
+  const hasFiles = e => [...(e.dataTransfer?.types || [])].some(t => t === 'Files' || t === 'text/uri-list');
+  window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depthCount++; overlay.hidden = false; drop.classList.add('over'); });
+  window.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('dragleave', e => {
+    if (!hasFiles(e)) return;
+    depthCount = Math.max(0, depthCount - 1);
+    if (!depthCount) { overlay.hidden = true; drop.classList.remove('over'); }
+  });
+  window.addEventListener('drop', e => {
+    e.preventDefault(); depthCount = 0; overlay.hidden = true; drop.classList.remove('over');
+    const f = fileFrom(e.dataTransfer);
+    if (f) { loadFile(f); return; }
+    if (e.dataTransfer?.getData('text/uri-list')) toast('That’s an image from a web page. Save it to your computer first, then drop the file here.');
+    else toast('Nothing to load there. Drop an image file from your computer.');
+  });
+  document.addEventListener('paste', e => {
+    if (e.target === $('typeText')) return;
+    const f = fileFrom(e.clipboardData); if (f) { e.preventDefault(); loadFile(f); }
+  });
+
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(requestRender, 150); });
+
+  // ---------- start: blue, plain hexagon, image upload ----------
+  setPreset('soft');
+  updateLabels();
+  if (!startWorker()) startMainThread();
+  processImage();
+})();
+</script>
+
+</body></html>
