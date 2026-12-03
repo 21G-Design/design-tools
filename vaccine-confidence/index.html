@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaccine Confidence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width:100%; height:100%; background:#000; overflow:hidden; font-family:'DM Mono','Courier New',monospace; }
+#app { display:grid; grid-template-columns:1fr 288px; width:100vw; height:100vh; }
+#canvas-col { position:relative; width:100%; height:100%; background:#000; overflow:visible; }
+#c { position:absolute; top:0; left:0; width:100%; height:100%; display:block; }
+
+#zoom-wrap {
+  position:absolute; top:0; left:0; width:100%; height:100%;
+}
+#dot-layer {
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  z-index:1;
+  filter: url(#glow);
+}
+/* SVG filter defined inline in canvas-col */
+#glow-defs { position:absolute; width:0; height:0; }
+
+
+/* SVG type overlay — sits ABOVE dots so text is always readable */
+#type-overlay {
+  position:absolute;
+  top:0; left:0; width:100%; height:100%;
+  display:flex; align-items:center; justify-content:center;
+  pointer-events:none;
+  z-index:10;
+  transform:translateY(15px);
+}
+#type-overlay svg {
+  /* Scale to fit nicely across the canvas area */
+  width:88%;
+  height:auto;
+}
+
+#sidebar { height:100vh; overflow-y:auto; display:flex; flex-direction:column; justify-content:center; padding:36px 28px; border-left:0.5px solid #111; background:#000; }
+.brand { margin-bottom:32px; }
+.brand-title { font-size:9px; letter-spacing:.18em; text-transform:uppercase; color:#2a2a2a; margin-bottom:3px; }
+.brand-sub   { font-size:9px; letter-spacing:.10em; text-transform:uppercase; color:#1c1c1c; }
+.ctrl-block { margin-bottom:22px; }
+.ctrl-label { font-size:9px; letter-spacing:.13em; text-transform:uppercase; color:#3a3a3a; display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.ctrl-label span { font-size:13px; color:#ccc; letter-spacing:0; text-transform:none; }
+.track { position:relative; height:18px; display:flex; align-items:center; }
+.track-bg   { position:absolute; left:0; right:0; height:1px; background:#1a1a1a; }
+.track-fill { position:absolute; left:0; height:1px; background:#fff; pointer-events:none; }
+.track input[type=range] { position:absolute; left:0; width:100%; opacity:0; height:18px; cursor:pointer; }
+.track-thumb { position:absolute; width:10px; height:10px; border-radius:50%; background:#fff; top:50%; transform:translate(-50%,-50%); pointer-events:none; }
+.divider { height:0.5px; background:#0e0e0e; margin:4px 0 24px; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:24px; }
+.stat { background:#070707; border:0.5px solid #111; border-radius:5px; padding:9px 11px; }
+.stat-label { font-size:8px; letter-spacing:.13em; text-transform:uppercase; color:#2e2e2e; margin-bottom:4px; }
+.stat-num   { font-size:14px; color:#777; font-variant-numeric:tabular-nums; }
+#dl-btn { width:100%; padding:10px 0; background:#fff; color:#000; border:none; border-radius:5px; font-family:'DM Mono',monospace; font-size:9px; font-weight:500; letter-spacing:.15em; text-transform:uppercase; cursor:pointer; transition:opacity .15s; }
+#dl-btn:hover { opacity:.8; }
+
+.note { margin-top:18px; font-size:8px; color:#1a1a1a; letter-spacing:.07em; line-height:1.7; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="canvas-col">
+    <div id="zoom-wrap">
+    <div id="dot-layer"><canvas id="c"></canvas></div>
+    <!-- Inline SVG filter for dot glow/expulsion effect -->
+    <svg id="glow-defs" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.8" result="blur"/>
+          <feComposite in="SourceGraphic" in2="blur" operator="over" result="combined"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="bigblur"/>
+          <feMerge>
+            <feMergeNode in="bigblur"/>
+            <feMergeNode in="combined"/>
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
+    <!-- immunity SVG type — overlaid above the dots -->
+    <div id="type-overlay">
+      <svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 497.06 118.5">
+        <defs><style>.st0{fill:#fff;}</style></defs>
+        <g>
+          <path class="st0" d="M250.6,93.6c-5.01,0-9.4-1.14-13.16-3.44-3.76-2.29-6.68-5.47-8.75-9.53-2.07-4.06-3.11-8.73-3.11-14V28.26h16.34v37.08c0,4.84,1.19,8.47,3.57,10.89,2.38,2.42,5.77,3.63,10.18,3.63,5.01,0,8.9-1.66,11.67-4.99,2.77-3.33,4.15-7.97,4.15-13.94V28.26h16.34v64.3h-16.08v-8.43h-2.33c-1.04,2.16-2.98,4.28-5.83,6.35-2.85,2.07-7.18,3.11-12.96,3.11Z"/>
+          <path class="st0" d="M295.59,92.57V28.26h16.08v8.43h2.33c1.04-2.25,2.98-4.39,5.83-6.42,2.85-2.03,7.17-3.05,12.96-3.05,5.01,0,9.4,1.15,13.16,3.44,3.76,2.29,6.68,5.45,8.75,9.46,2.07,4.02,3.11,8.71,3.11,14.07v38.38h-16.34v-37.08c0-4.84-1.19-8.47-3.57-10.89-2.38-2.42-5.77-3.63-10.18-3.63-5.01,0-8.9,1.66-11.67,4.99-2.77,3.33-4.15,7.97-4.15,13.94v32.67h-16.34Z"/>
+          <path class="st0" d="M362.49,92.57V28.26h16.34v64.3h-16.34Z"/>
+          <path class="st0" d="M411.23,92.57c-4.24,0-7.67-1.32-10.31-3.95-2.64-2.64-3.95-6.16-3.95-10.57v-36.3h-16.08v-13.48h16.08V8.3h16.34v19.97h17.63v13.48h-17.63v33.45c0,2.59,1.21,3.89,3.63,3.89h12.45v13.48h-18.15Z"/>
+          <path class="st0" d="M442.35,118.5v-14.26h35c2.42,0,3.63-1.3,3.63-3.89v-16.21h-2.33c-.69,1.47-1.77,2.94-3.24,4.41s-3.46,2.68-5.96,3.63c-2.51.95-5.7,1.43-9.59,1.43-5.01,0-9.4-1.14-13.16-3.44-3.76-2.29-6.68-5.47-8.75-9.53-2.07-4.06-3.11-8.73-3.11-14V28.26h16.34v37.08c0,4.84,1.19,8.47,3.57,10.89,2.38,2.42,5.77,3.63,10.18,3.63,5.01,0,8.9-1.66,11.67-4.99,2.77-3.33,4.15-7.97,4.15-13.94V28.26h16.34v75.71c0,4.41-1.3,7.93-3.89,10.57-2.59,2.64-6.05,3.95-10.37,3.95h-40.45Z"/>
+        </g>
+        <path class="st0" d="M370.66,20.74c-2.94,0-5.43-.95-7.45-2.85-2.03-1.9-3.05-4.41-3.05-7.52s1.01-5.62,3.05-7.52c2.03-1.9,4.52-2.85,7.45-2.85s5.53.95,7.52,2.85c1.99,1.9,2.98,4.41,2.98,7.52s-.99,5.62-2.98,7.52c-1.99,1.9-4.49,2.85-7.52,2.85Z"/>
+        <path class="st0" d="M10.5,20.74c-2.94,0-5.43-.95-7.45-2.85-2.03-1.9-3.05-4.41-3.05-7.52S1.01,4.75,3.05,2.85C5.08.95,7.56,0,10.5,0s5.53.95,7.52,2.85c1.99,1.9,2.98,4.41,2.98,7.52s-.99,5.62-2.98,7.52c-1.99,1.9-4.49,2.85-7.52,2.85ZM2.33,92.57V28.26h16.34v64.3H2.33Z"/>
+        <path class="st0" d="M26.45,92.57V28.26h16.08v7h2.33c1.12-2.16,2.98-4.04,5.58-5.64,2.59-1.6,6.01-2.4,10.24-2.4,4.58,0,8.25.89,11.02,2.66,2.77,1.77,4.88,4.08,6.35,6.94h2.33c1.47-2.77,3.54-5.06,6.22-6.87,2.68-1.81,6.48-2.72,11.41-2.72,3.97,0,7.58.84,10.83,2.53,3.24,1.69,5.83,4.24,7.78,7.65,1.94,3.42,2.92,7.71,2.92,12.9v42.26h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34Z"/>
+        <path class="st0" d="M126.79,92.57V28.26h16.08v7h2.33c1.12-2.16,2.98-4.04,5.58-5.64,2.59-1.6,6.01-2.4,10.24-2.4,4.58,0,8.25.89,11.02,2.66,2.77,1.77,4.88,4.08,6.35,6.94h2.33c1.47-2.77,3.54-5.06,6.22-6.87,2.68-1.81,6.48-2.72,11.41-2.72,3.97,0,7.58.84,10.83,2.53,3.24,1.69,5.83,4.24,7.78,7.65,1.94,3.42,2.92,7.71,2.92,12.9v42.26h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34Z"/>
+      </svg>
+    </div>
+    </div><!-- /zoom-wrap -->
+  </div>
+
+  <div id="sidebar">
+    <div class="brand">
+      <div class="brand-title">Vaccine Confidence</div>
+      <div class="brand-sub">Visual Tool — C₀</div>
+    </div>
+    <div class="ctrl-block">
+      <div class="ctrl-label">Vaccine rate <span id="v0">100%</span></div>
+      <div class="track"><div class="track-bg"></div><div class="track-fill" id="f0"></div><input type="range" id="s0" min="0" max="100" value="100" step="1"><div class="track-thumb" id="h0"></div></div>
+    </div>
+    <div class="ctrl-block">
+      <div class="ctrl-label">Population <span id="v1">5,000</span></div>
+      <div class="track"><div class="track-bg"></div><div class="track-fill" id="f1"></div><input type="range" id="s1" min="500" max="50000" value="5000" step="100"><div class="track-thumb" id="h1"></div></div>
+    </div>
+    <div class="ctrl-block">
+      <div class="ctrl-label">Dot size <span id="v2">1.0</span></div>
+      <div class="track"><div class="track-bg"></div><div class="track-fill" id="f2"></div><input type="range" id="s2" min="0.3" max="3.5" value="1" step="0.05"><div class="track-thumb" id="h2"></div></div>
+    </div>
+    <div class="ctrl-block">
+      <div class="ctrl-label">Spread <span id="v3">1.0×</span></div>
+      <div class="track"><div class="track-bg"></div><div class="track-fill" id="f3"></div><input type="range" id="s3" min="0.1" max="3" value="1" step="0.01"><div class="track-thumb" id="h3"></div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-label">Vaccinated</div><div class="stat-num" id="nv">5,000</div></div>
+      <div class="stat"><div class="stat-label">Unvaccinated</div><div class="stat-num" id="nu">0</div></div>
+    </div>
+    <button id="dl-btn">&#8595; &nbsp; Download SVG</button>
+    <div class="note">Each dot = one person.<br>Unvaccinated drift outside the circle.</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const DPR = window.devicePixelRatio || 1;
+let CSZ_W=0, CSZ_H=0, CX=0, CY=0;
+
+// SVG viewBox: 497.06 x 118.5
+// Precise measurements from SVG paths:
+//   'u' left edge: x=225.58  →  cx_frac = 351.47/497.06 = 0.7071
+//   'y' right edge: x=477.35 →  diameter = 251.77px in SVG coords
+//   radius_frac = 125.89/497.06 = 0.2533 of rendered SVG width
+// The SVG overlay is width:72% of col, so:
+//   radius_px = col_width * 0.72 * 0.2533
+
+const SVG_CX_FRAC   = 0.7385;   // measured: circle centre 257px from SVG left, SVG=348px
+const SVG_R_FRAC    = 0.3075;   // measured: radius=107px, SVG width=348px
+const SVG_ASPECT    = 118.5 / 497.06;
+const SVG_OVERLAY_W = 0.88;     // overlay width as fraction of col width
+
+function getSVGLayout() {
+  const colW = CSZ_W, colH = CSZ_H;
+  const svgW = colW * SVG_OVERLAY_W;
+  const svgH = svgW * SVG_ASPECT;
+  const svgLeft = (colW - svgW) / 2;
+  const svgTop  = (colH - svgH) / 2 + 15;
+  return { svgW, svgH, svgLeft, svgTop };
+}
+
+function getCircleCentreZoomed() {
+  // Scale the SVG layout around the canvas centre
+  const { svgW, svgH, svgLeft, svgTop } = getSVGLayout();
+  const baseCX = svgLeft + svgW * SVG_CX_FRAC;
+  const baseCY = svgTop  + svgH * 0.5506;
+  // Zoom around canvas centre
+  const midX = CSZ_W / 2, midY = CSZ_H / 2;
+  return {
+    x: midX + (baseCX - midX) * zoomLevel,
+    y: midY + (baseCY - midY) * zoomLevel
+  };
+}
+
+function getCircleCentre() {
+  const { svgW, svgH, svgLeft, svgTop } = getSVGLayout();
+  return {
+    x: svgLeft + svgW * SVG_CX_FRAC,
+    y: svgTop  + svgH * 0.5506
+  };
+}
+
+function resize() {
+  const col = document.getElementById('canvas-col');
+  CSZ_W = col.clientWidth;
+  CSZ_H = col.clientHeight;
+  const c = zoomLevel === 1 ? getCircleCentre() : getCircleCentreZoomed();
+  CX = c.x; CY = c.y;
+  canvas.width  = Math.round(CSZ_W * DPR);
+  canvas.height = Math.round(CSZ_H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  render();
+}
+
+function getRingRadius() {
+  const { svgW } = getSVGLayout();
+  return svgW * SVG_R_FRAC * zoomLevel;
+}
+
+function getInnerRadius(R) { return R * 0.52; }
+
+const BRIGHT = 255; // pure white
+
+function prng(seed) {
+  let s=(seed^0x9e3779b9)>>>0;
+  return ()=>{ s^=s<<13; s^=s>>>17; s^=s<<5; return (s>>>0)/4294967296; };
+}
+
+function buildDotPool(N, seed, R, INNER) {
+  const rnd = prng(seed);
+  const pts = [];
+  let att=0;
+  while (pts.length < N && att < N*12) {
+    att++;
+    const theta = rnd()*Math.PI*2;
+    const u = rnd();
+    const r = INNER+(R-INNER)*Math.pow(u,0.3);
+    const ox = r*Math.cos(theta);
+    const oy = r*Math.sin(theta);
+    const d = Math.sqrt(ox*ox+oy*oy);
+    if (d>=INNER && d<=R) {
+      const bv = BRIGHT + Math.round((rnd()-.5)*0); // pure white, no variation
+      pts.push({ ox, oy, d, angle:theta, bright:255 });
+    }
+  }
+  const rndJ = prng(seed+99);
+  pts.forEach(p => { p.dj = p.d + (rndJ()-.5)*22; });
+  pts.sort((a,b)=>b.dj-a.dj);
+  return pts;
+}
+
+function makeCloud(escaped, spread, seed, R) {
+  const rnd = prng(seed);
+  const n = escaped.length;
+  return escaped.map((dot,i) => {
+    const progress = n>1 ? i/(n-1) : 0;
+    const outAngle = dot.angle+(rnd()-.5)*0.55;
+    const maxDist = 3+spread*100*(0.08+progress*0.92);
+    const gap = Math.pow(rnd(),0.55)*maxDist;
+    const r = R+gap;
+    return { x:r*Math.cos(outAngle), y:r*Math.sin(outAngle), bright:255 };
+  });
+}
+
+let state={rate:100,pop:5000,dotSz:1,spread:1,seed:1};
+let dotPool=null, poolKey='', cloudCache=null, cloudKey='';
+
+function getDots() {
+  const R = getRingRadius();
+  const INNER = getInnerRadius(R);
+  const key = `${state.pop}_${R.toFixed(1)}`;
+  if (key===poolKey && dotPool) return { dots:dotPool, R, INNER };
+  dotPool = buildDotPool(state.pop, 42, R, INNER);
+  poolKey = key; cloudCache=null; cloudKey='';
+  return { dots:dotPool, R, INNER };
+}
+
+function getCloud(dots, R) {
+  const key=`${state.rate}_${state.spread}_${state.seed}_${state.pop}_${R.toFixed(1)}`;
+  if (key===cloudKey) return cloudCache;
+  const inCount=Math.round(dots.length*state.rate/100);
+  cloudCache=makeCloud(dots.slice(inCount),state.spread,state.seed,R);
+  cloudKey=key;
+  return cloudCache;
+}
+
+
+function render() {
+  if (!CSZ_W||!CSZ_H) return;
+  ctx.clearRect(0,0,CSZ_W,CSZ_H);
+  ctx.fillStyle='#000';
+  ctx.fillRect(0,0,CSZ_W,CSZ_H);
+
+  const {dots, R, INNER} = getDots();
+  const inCount = Math.round(dots.length*state.rate/100);
+  const outCount = dots.length-inCount;
+  const cloud = getCloud(dots, R);
+  const dr = state.dotSz;
+
+  for(let i=0;i<inCount;i++){
+    const d=dots[i];
+    ctx.beginPath();
+    ctx.arc(CX+d.ox, CY+d.oy, Math.max(0.3,dr), 0, Math.PI*2);
+    ctx.fillStyle='#fff';
+    ctx.fill();
+  }
+
+  for(let i=0;i<outCount;i++){
+    const p=cloud[i]; if(!p) continue;
+    const nx=CX+p.x, ny=CY+p.y;
+    if(nx<1||nx>CSZ_W-1||ny<1||ny>CSZ_H-1) continue;
+    ctx.beginPath();
+    ctx.arc(nx, ny, Math.max(0.3,dr), 0, Math.PI*2);
+    ctx.fillStyle='#fff';
+    ctx.fill();
+  }
+}
+
+function syncSlider(sId,fId,hId){
+  const el=document.getElementById(sId);
+  const pct=(+el.value - +el.min)/(+el.max - +el.min)*100;
+  document.getElementById(fId).style.width=pct+'%';
+  document.getElementById(hId).style.left=pct+'%';
+}
+
+function fmt(n){return Math.round(n).toLocaleString();}
+function fmtPop(n){return n>=1e6?(n/1e6).toFixed(1)+'M':fmt(n);}
+function updateStats(){
+  const v=Math.round(state.pop*state.rate/100);
+  document.getElementById('nv').textContent=fmt(v);
+  document.getElementById('nu').textContent=fmt(state.pop-v);
+}
+
+const cfg=[
+  {s:'s0',f:'f0',h:'h0',v:'v0',parse:parseInt,  disp:v=>v+'%',           cb:v=>{state.rate=v;state.seed=(Math.random()*99999)|0;cloudKey='';updateStats();render();}},
+  {s:'s1',f:'f1',h:'h1',v:'v1',parse:parseInt,  disp:v=>fmtPop(v),       cb:v=>{state.pop=v;poolKey='';dotPool=null;cloudKey='';updateStats();render();}},
+  {s:'s2',f:'f2',h:'h2',v:'v2',parse:parseFloat,disp:v=>v.toFixed(1),     cb:v=>{state.dotSz=v;render();}},
+  {s:'s3',f:'f3',h:'h3',v:'v3',parse:parseFloat,disp:v=>v.toFixed(1)+'x', cb:v=>{state.spread=v;cloudKey='';render();}},
+];
+cfg.forEach(c=>{
+  document.getElementById(c.s).addEventListener('input',function(){
+    const val=c.parse(this.value);
+    document.getElementById(c.v).textContent=c.disp(val);
+    syncSlider(c.s,c.f,c.h);
+    c.cb(val);
+  });
+  syncSlider(c.s,c.f,c.h);
+});
+
+function buildSVG(){
+  const {dots,R,INNER}=getDots();
+  const inCount=Math.round(dots.length*state.rate/100);
+  const cloud=getCloud(dots,R);
+  const dr=state.dotSz;
+  let out='';
+  for(let i=0;i<inCount;i++){
+    const d=dots[i];
+    out+=`<circle cx="${(CX+d.ox).toFixed(1)}" cy="${(CY+d.oy).toFixed(1)}" r="${Math.max(0.3,dr).toFixed(2)}" fill="#fff"/>`;
+  }
+  const outCount=dots.length-inCount;
+  for(let i=0;i<outCount;i++){
+    const p=cloud[i];if(!p)continue;
+    const nx=CX+p.x,ny=CY+p.y;
+    if(nx<1||nx>CSZ_W-1||ny<1||ny>CSZ_H-1)continue;
+    out+=`<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="${Math.max(0.3,dr).toFixed(2)}" fill="#fff"/>`;
+  }
+  // Also embed the type SVG in the export
+  const {svgW:svgRenderedW, svgH:svgRenderedH, svgLeft, svgTop} = getSVGLayout();
+  const typeLayer = `<g transform="translate(${svgLeft.toFixed(1)},${svgTop.toFixed(1)}) scale(${(svgRenderedW/497.06).toFixed(4)})">
+    <g><path fill="#fff" d="M250.6,93.6c-5.01,0-9.4-1.14-13.16-3.44-3.76-2.29-6.68-5.47-8.75-9.53-2.07-4.06-3.11-8.73-3.11-14V28.26h16.34v37.08c0,4.84,1.19,8.47,3.57,10.89,2.38,2.42,5.77,3.63,10.18,3.63,5.01,0,8.9-1.66,11.67-4.99,2.77-3.33,4.15-7.97,4.15-13.94V28.26h16.34v64.3h-16.08v-8.43h-2.33c-1.04,2.16-2.98,4.28-5.83,6.35-2.85,2.07-7.18,3.11-12.96,3.11Z"/><path fill="#fff" d="M295.59,92.57V28.26h16.08v8.43h2.33c1.04-2.25,2.98-4.39,5.83-6.42,2.85-2.03,7.17-3.05,12.96-3.05,5.01,0,9.4,1.15,13.16,3.44,3.76,2.29,6.68,5.45,8.75,9.46,2.07,4.02,3.11,8.71,3.11,14.07v38.38h-16.34v-37.08c0-4.84-1.19-8.47-3.57-10.89-2.38-2.42-5.77-3.63-10.18-3.63-5.01,0-8.9,1.66-11.67,4.99-2.77,3.33-4.15,7.97-4.15,13.94v32.67h-16.34Z"/><path fill="#fff" d="M362.49,92.57V28.26h16.34v64.3h-16.34Z"/><path fill="#fff" d="M411.23,92.57c-4.24,0-7.67-1.32-10.31-3.95-2.64-2.64-3.95-6.16-3.95-10.57v-36.3h-16.08v-13.48h16.08V8.3h16.34v19.97h17.63v13.48h-17.63v33.45c0,2.59,1.21,3.89,3.63,3.89h12.45v13.48h-18.15Z"/><path fill="#fff" d="M442.35,118.5v-14.26h35c2.42,0,3.63-1.3,3.63-3.89v-16.21h-2.33c-.69,1.47-1.77,2.94-3.24,4.41s-3.46,2.68-5.96,3.63c-2.51.95-5.7,1.43-9.59,1.43-5.01,0-9.4-1.14-13.16-3.44-3.76-2.29-6.68-5.47-8.75-9.53-2.07-4.06-3.11-8.73-3.11-14V28.26h16.34v37.08c0,4.84,1.19,8.47,3.57,10.89,2.38,2.42,5.77,3.63,10.18,3.63,5.01,0,8.9-1.66,11.67-4.99,2.77-3.33,4.15-7.97,4.15-13.94V28.26h16.34v75.71c0,4.41-1.3,7.93-3.89,10.57-2.59,2.64-6.05,3.95-10.37,3.95h-40.45Z"/></g>
+    <path fill="#fff" d="M370.66,20.74c-2.94,0-5.43-.95-7.45-2.85-2.03-1.9-3.05-4.41-3.05-7.52s1.01-5.62,3.05-7.52c2.03-1.9,4.52-2.85,7.45-2.85s5.53.95,7.52,2.85c1.99,1.9,2.98,4.41,2.98,7.52s-.99,5.62-2.98,7.52c-1.99,1.9-4.49,2.85-7.52,2.85Z"/>
+    <path fill="#fff" d="M10.5,20.74c-2.94,0-5.43-.95-7.45-2.85-2.03-1.9-3.05-4.41-3.05-7.52S1.01,4.75,3.05,2.85C5.08.95,7.56,0,10.5,0s5.53.95,7.52,2.85c1.99,1.9,2.98,4.41,2.98,7.52s-.99,5.62-2.98,7.52c-1.99,1.9-4.49,2.85-7.52,2.85ZM2.33,92.57V28.26h16.34v64.3H2.33Z"/>
+    <path fill="#fff" d="M26.45,92.57V28.26h16.08v7h2.33c1.12-2.16,2.98-4.04,5.58-5.64,2.59-1.6,6.01-2.4,10.24-2.4,4.58,0,8.25.89,11.02,2.66,2.77,1.77,4.88,4.08,6.35,6.94h2.33c1.47-2.77,3.54-5.06,6.22-6.87,2.68-1.81,6.48-2.72,11.41-2.72,3.97,0,7.58.84,10.83,2.53,3.24,1.69,5.83,4.24,7.78,7.65,1.94,3.42,2.92,7.71,2.92,12.9v42.26h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34Z"/>
+    <path fill="#fff" d="M126.79,92.57V28.26h16.08v7h2.33c1.12-2.16,2.98-4.04,5.58-5.64,2.59-1.6,6.01-2.4,10.24-2.4,4.58,0,8.25.89,11.02,2.66,2.77,1.77,4.88,4.08,6.35,6.94h2.33c1.47-2.77,3.54-5.06,6.22-6.87,2.68-1.81,6.48-2.72,11.41-2.72,3.97,0,7.58.84,10.83,2.53,3.24,1.69,5.83,4.24,7.78,7.65,1.94,3.42,2.92,7.71,2.92,12.9v42.26h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34v-41.1c0-3.54-.91-6.2-2.72-7.97-1.81-1.77-4.37-2.66-7.65-2.66-3.72,0-6.59,1.19-8.62,3.57-2.03,2.38-3.05,5.77-3.05,10.18v37.99h-16.34Z"/>
+  </g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CSZ_W}" height="${CSZ_H}" viewBox="0 0 ${CSZ_W} ${CSZ_H}"><rect width="${CSZ_W}" height="${CSZ_H}" fill="#000"/>${out}${typeLayer}</svg>`;
+}
+
+document.getElementById('dl-btn').addEventListener('click',()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([buildSVG()],{type:'image/svg+xml'}));
+  a.download=`immunity-${state.rate}pct.svg`;
+  a.click();
+});
+
+
+// ── Zoom ──────────────────────────────────────────────────────────────────
+let zoomLevel = 1.0;
+const ZOOM_MIN = 0.3, ZOOM_MAX = 4.0, ZOOM_SPEED = 0.001;
+
+document.getElementById('canvas-col').addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const delta = -e.deltaY * ZOOM_SPEED;
+  zoomLevel = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoomLevel + delta * zoomLevel));
+  // Scale the type overlay via CSS transform (it's just an SVG overlay)
+  document.getElementById('type-overlay').style.transform = `translateY(15px) scale(${zoomLevel})`;
+  document.getElementById('type-overlay').style.transformOrigin = 'center center';
+  // Redraw dots at new zoom — pool must rebuild as ring radius changes
+  poolKey = ''; dotPool = null; cloudKey = '';
+  const c = getCircleCentreZoomed();
+  CX = c.x; CY = c.y;
+  render();
+}, { passive: false });
+
+window.addEventListener('resize',()=>{ ctx.setTransform(1,0,0,1,0,0); resize(); });
+resize();
+updateStats();
+</script>
+</body>
+</html>
