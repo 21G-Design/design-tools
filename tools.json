@@ -1,10 +1,10 @@
 [
   {
-    "name": "Static Generator",
-    "folder": "static-generator",
-    "description": "Apply static to an image and subject.",
+    "name": "Motion Type",
+    "folder": "motion-type",
+    "description": "Moving colour fields influenced by type.",
     "author": "Tim Fletcher",
-    "tags": ["image"]
+    "tags": ["image", "type"]
   },
   {
     "name": "Screen Test Generator",
@@ -28,6 +28,13 @@
     "tags": ["logo"]
   },
     {
+    "name": "Icon Pixelizer",
+    "folder": "icon-pixelizer",
+    "description": "8-bit icon converter.",
+    "author": "Andrew McLane",
+    "tags": ["image"]
+  },
+      {
     "name": "Icon Pixelizer",
     "folder": "icon-pixelizer",
     "description": "8-bit icon converter.",
@@ -82,5 +89,19 @@
     "description": "Type that reacts to fluctuations in voice",
     "author": "David Whitfield",
     "tags": ["image"]
-  }  
+  } 
+    {
+    "name": "Fax Filter",
+    "folder": "fax-filter",
+    "description": "Apply differnt types of fax styles to an image.",
+    "author": "Tim Fletcher",
+    "tags": ["image"]
+  },
+      {
+    "name": "Bokeh Perspective",
+    "folder": "bokeh-perspective",
+    "description": "Create a Bokeh field with perspective control .",
+    "author": "Tim Fletcher",
+    "tags": ["image"]
+  },
 ]
