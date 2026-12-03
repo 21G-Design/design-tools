@@ -13,21 +13,21 @@
     "author": "Tim Fletcher",
     "tags": ["image"]
   },
-   {
+    {
     "name": "Static Type Generator",
     "folder": "static-type-generator",
     "description": "Create test card type with static.",
     "author": "Tim Fletcher",
     "tags": ["type"]
   },
-     {
+    {
     "name": "Immunity Network - Logo Animator",
     "folder": "immunity-network",
     "description": "Generative logo animator.",
     "author": "Tim Fletcher",
     "tags": ["logo"]
   },
-  {
+    {
     "name": "Icon Pixelizer",
     "folder": "icon-pixelizer",
     "description": "8-bit icon converter.",
@@ -62,7 +62,7 @@
     "author": "David Whitfield",
     "tags": ["image"]
   },
-     {
+    {
     "name": "Perspective type",
     "folder": "gyro-type-road",
     "description": "Perspective type",
